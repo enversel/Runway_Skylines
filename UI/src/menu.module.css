@@ -29,16 +29,34 @@
 .close:hover { background-color: #456680; }
 .badge { margin-top: 12rem; font-size: 11rem; color: #ffd28b; font-weight: bold; }
 .intro { margin: 10rem 0 12rem; line-height: 1.4; }
-.card { border: 1rem solid #476580; background-color: #20384e; padding: 12rem; border-radius: 6rem; }
+.card { margin-top: 12rem; border: 1rem solid #476580; background-color: #20384e; padding: 12rem; border-radius: 6rem; }
 .cardTitle { font-size: 16rem; font-weight: bold; }
-.sub { margin-top: 5rem; font-size: 12rem; line-height: 1.4; color: #cedbe7; }
-.unavailable {
-  margin-top: 10rem; width: 100%; padding: 8rem; font-size: 13rem; border: 0; border-radius: 5rem;
-  background-color: #3e4c56; color: #bfc8cf; cursor: default;
-}
 .notice { margin: 12rem 0; font-size: 12rem; line-height: 1.4; color: #b8c8d6; }
 .back {
-  width: 100%; padding: 10rem 4rem; color: #fff; border: 0; border-radius: 5rem;
+  margin-top: 8rem; width: 100%; padding: 10rem 4rem; color: #fff; border: 0; border-radius: 5rem;
   background-color: #296ea1; font-size: 13rem; cursor: pointer;
 }
 .back:hover { background-color: #388bc5; }
+.overlay, .map {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: auto; z-index: 100;
+}
+.map { z-index: 1; cursor: crosshair; }
+.launch {
+  width: 100%; padding: 11rem; font-size: 15rem; font-weight: bold;
+  border: 0; border-radius: 6rem; color: #132b3b; background-color: #ffd269;
+}
+.launch:hover { background-color: #ffe7a8; }
+.readout, .keys {
+  position: absolute; background-color: rgba(7, 21, 32, .84);
+  color: #f2fcff; padding: 10rem 16rem; border-radius: 6rem;
+  pointer-events: none; white-space: pre; line-height: 1.5;
+}
+.readout { left: 24rem; top: 112rem; font-size: 16rem; }
+.keys { left: 50%; transform: translateX(-50%); bottom: 112rem; font-size: 13rem; }
+.sight, .aim, .tracer {
+  position: absolute; transform: translate(-50%, -50%); pointer-events: none;
+}
+.sight { left: 50%; top: 50%; color: white; font-size: 22rem; text-shadow: 1rem 1rem 2rem black; }
+.aim { width: 28rem; height: 28rem; border: 2rem solid #ffe371; border-radius: 50%; box-shadow: 0 0 4rem #142939; }
+.tracer { width: 5rem; height: 5rem; border-radius: 50%; background: #fffcb4; box-shadow: 0 0 5rem 2rem #ff8c28; }

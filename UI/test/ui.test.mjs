@@ -3,67 +3,70 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import React from "react";
 
-let open = false;
-const events = [];
-const binding = { get value() { return open; } };
+const values = {}, actions = [];
 globalThis.window = {
   React,
   "cs2/api": {
     bindValue(group, name, fallback) {
-      assert.deepEqual([group, name, fallback], ["RunwaySkylines", "MenuOpen", false]);
-      return binding;
+      assert.equal(group, "RunwaySkylines");
+      values[name] = fallback;
+      return { get value() { return values[name]; } };
     },
-    useValue(valueBinding) { return valueBinding.value; },
+    useValue(binding) { return binding.value; },
     trigger(group, action) {
       assert.equal(group, "RunwaySkylines");
-      events.push(action);
-      if (action === "ToggleMenu") open = !open;
-      else if (action === "CloseMenu") open = false;
-      else assert.fail("Unexpected action");
+      actions.push(action);
     }
   },
   "cs2/ui": { FloatingButton: () => null }
 };
 
-test("compiled module registers one in-game launcher and one menu", async () => {
+function find(node, predicate) {
+  if (!React.isValidElement(node)) return;
+  if (predicate(node)) return node;
+  for (const child of React.Children.toArray(node.props.children)) {
+    const match = find(child, predicate);
+    if (match) return match;
+  }
+}
+const button = (root, label) => find(root, n => n.type === "button" && n.props.children === label);
+
+test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async () => {
   const ui = await import("../.test-build/RunwaySkylines.mjs");
   assert.equal(ui.hasCSS, true);
   assert.ok(fs.statSync(new URL("../.test-build/RunwaySkylines.css", import.meta.url)).size > 0);
   const entries = [];
   ui.default({ append(slot, component) { entries.push([slot, component]); } });
   assert.deepEqual(entries.map(([slot]) => slot), ["GameTopLeft", "Game"]);
-
   const Launcher = entries[0][1], Menu = entries[1][1];
   assert.equal(Menu(), null);
   const launcher = Launcher();
   assert.equal(launcher.props.selected, false);
   assert.ok(launcher.props.src.startsWith("data:image/png;base64,"));
   launcher.props.onSelect();
+  Object.assign(values, { MenuOpen: true, Stage: 1 });
   assert.equal(Launcher().props.selected, true);
-
-  const rendered = Menu();
-  const header = rendered.props.children[0];
-  const close = header.props.children[1];
-  const disabled = rendered.props.children[3].props.children[2];
-  assert.equal(disabled.props.disabled, true);
-  close.props.onClick();
+  assert.equal(button(Menu(), "이륙 / Take off"), undefined);
+  const map = find(Menu(), n => n.props.onMouseDown);
+  map.props.onMouseDown({button: 2});
+  map.props.onMouseDown({button: 0});
+  values.Stage = 2;
+  assert.equal(find(Menu(), n => n.props.onMouseDown), undefined);
+  button(Menu(), "다시 배치").props.onClick();
+  button(Menu(), "이륙 / Take off").props.onClick();
+  Object.assign(values, { MenuOpen: false, Stage: 3, AimX: 1, AimY: -1, Tracers: "250,700 750,700" });
+  assert.ok(find(Menu(), n => n.props.style?.left === "72%" && n.props.style.top === "80%"));
+  assert.ok(find(Menu(), n => n.props.style?.left === "25%" && n.props.style.top === "70%"));
+  values.Stage = 0;
   assert.equal(Menu(), null);
+  values.MenuOpen = true;
+  button(Menu(), "×").props.onClick();
+  button(Menu(), "도시로 돌아가기 / Back to city").props.onClick();
+  assert.deepEqual(actions, ["ToggleMenu","Place","Reposition","StartFlight","CloseMenu","CloseMenu"]);
 
-  Launcher().props.onSelect();
-  const back = Menu().props.children.at(-1);
-  back.props.onClick();
-  assert.equal(Menu(), null);
-  Launcher().props.onSelect();
-  Launcher().props.onSelect();
-  assert.equal(Menu(), null);
-  assert.deepEqual(events, ["ToggleMenu", "CloseMenu", "ToggleMenu", "CloseMenu", "ToggleMenu", "ToggleMenu"]);
-});
-
-test("UI binding names match the C# prototype", () => {
   const cs = fs.readFileSync(new URL("../../RunwayUISystem.cs", import.meta.url), "utf8");
   assert.match(cs, /Group = "RunwaySkylines"/);
-  assert.match(cs, /ValueBinding<bool>\(Group, "MenuOpen", false\)/);
-  assert.match(cs, /TriggerBinding\(Group, "ToggleMenu", ToggleMenu\)/);
-  assert.match(cs, /TriggerBinding\(Group, "CloseMenu", CloseMenu\)/);
+  for (const name of Object.keys(values)) assert.ok(cs.includes('>(Group, "' + name + '",'));
+  for (const name of actions) assert.ok(cs.includes('TriggerBinding(Group, "' + name + '",'));
   assert.match(cs, /manager\.gameMode == GameMode\.Game && !manager\.isGameLoading/);
 });

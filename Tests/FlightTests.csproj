@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../Assets/Spitfire.bytes" LogicalName="RunwaySkylines.Spitfire" />
+    <Compile Include="../Flight/*.cs" />
+  </ItemGroup>
+</Project>

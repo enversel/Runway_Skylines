@@ -1,0 +1,194 @@
+using System;
+using System.Linq;
+using System.Numerics;
+using RunwaySkylines.Flight;
+using static System.MathF;
+
+internal static class Program
+{
+    private static float Flat(float x, float z) => 0;
+    private static int _checks;
+    private static void Check(bool condition, string name)
+    {
+        if (!condition) throw new Exception("FAILED: " + name);
+        Console.WriteLine("PASS " + name);
+        _checks++;
+    }
+
+    private static FlightModel Fly(PilotInput input, int ticks, float height = 500, float speed = 75)
+    {
+        var aircraft = new FlightModel(Vector3.Zero, 0, speed, height);
+        var controls = new Controls();
+        controls.Sample(input);
+        for (int i = 0; i < ticks; ++i)
+        {
+            controls.Tick(input.Power);
+            aircraft.Step(controls, Flat);
+        }
+        return aircraft;
+    }
+
+    private static void Placement()
+    {
+        var setup = new Takeoff(0);
+        setup.Place();
+        Check(setup.Stage == Stage.Preview && !setup.Launch(), "empty click and premature launch ignored");
+        var point = Takeoff.Pick(new Vector3(1, 100, 0), Vector3.Normalize(new Vector3(0,-1,1)),
+            (x,z) => 10 + .5f*z);
+        Check(point.HasValue && Vector3.Distance(point.Value, new Vector3(1,40,60)) < .01f &&
+            !Takeoff.Pick(Vector3.UnitY, Vector3.UnitZ, Flat).HasValue, "terrain ray and sky miss");
+        setup.Move(point, .3f);
+        setup.Place();
+        setup.Move(null, 1);
+        Check(setup.Point == point && setup.Heading == .3f, "placed location and heading stay locked");
+        setup.Reposition();
+        setup.Move(new Vector3(5,10,20), PI/2 - .3f);
+        setup.Place();
+        Check(setup.Launch() && !setup.Launch() && setup.Stage == Stage.Flying &&
+            setup.Session.Plane.Position == new Vector3(5,10 + FlightModel.WheelHeight,20) &&
+            setup.Session.Plane.Forward.X > .999f, "reposition and launch once on selected heading");
+    }
+
+    private static void ControlsAndCamera()
+    {
+        var session = new FlightSession(Vector3.Zero, 0);
+        var pilot = session.Pilot;
+        Check(!pilot.ThirdPerson && pilot.GearDown && !pilot.Flaps && pilot.Throttle == 0,
+            "first person, wheels down, flaps up, power idle");
+        var toggle = new PilotInput { ToggleGear = true, ToggleFlaps = true, ChangeView = true };
+        session.Advance(.1f, toggle, Flat);
+        Check(pilot.ThirdPerson && !pilot.GearDown && pilot.Flaps, "F/L/P once across 12 substeps");
+        session.Advance(.1f, toggle, Flat);
+        Check(!pilot.ThirdPerson && pilot.GearDown && !pilot.Flaps, "F/L/P reversible");
+        session.Advance(.01f, new PilotInput { Mouse = new Vector2(.8f,.4f) }, Flat);
+        Check(pilot.Aim.X > 0 && pilot.Aim.Y > 0 && pilot.Aim.Length() <= 1, "bounded mouse direction");
+        for (int i = 0; i < 30; i++) session.Advance(.1f, new PilotInput { Power = 1 }, Flat);
+        Check(pilot.Aim.Length() < .002f && pilot.Throttle == 1.10f, "centering and 110% WEP cap");
+        session.Advance(.1f, new PilotInput {
+            Look = true, Mouse = new Vector2(.2f,.1f), Power = -1, Yaw = 1, Pitch = -1,
+            Roll = 1, Fire = true, ToggleGear = true, ToggleFlaps = true, ChangeView = true
+        }, Flat);
+        Check(pilot.LookAngles.Length() > .5f && pilot.Aim == Vector2.Zero && pilot.Throttle == 1.1f &&
+            pilot.GearDown && !pilot.Flaps && !pilot.ThirdPerson && session.Bursts == 0 &&
+            pilot.Yaw == 0 && pilot.Roll == 0 && pilot.Pitch == 0, "free look locks controls and firing");
+        session.Advance(.02f, new PilotInput { Mouse = Vector2.One }, Flat);
+        Check(pilot.LookAngles == Vector2.Zero && pilot.Aim == Vector2.Zero, "no release jump");
+        for (int i = 0; i < 60; i++) session.Advance(.1f, new PilotInput { Power = -1 }, Flat);
+        Check(pilot.Throttle == 0 && pilot.Brake && session.Plane.Speed == 0, "S idle and braking without reverse");
+        session.Advance(.1f, new PilotInput { Fire = true }, Flat);
+        Check(session.Bursts == 1 && session.Tracers.Count(x => x.Life > 0) == 2, "paired wing tracers");
+        for (int i = 0; i < 14; i++) session.Advance(.1f, default, Flat);
+        Check(session.Tracers.All(x => x.Life <= 0), "projectile cleanup");
+        var fast = new FlightSession(Vector3.Zero, 0);
+        fast.Advance(.003f, new PilotInput { Fire = true }, Flat);
+        fast.Advance(.006f, default, Flat);
+        Check(fast.Bursts == 1, "short click between fixed steps");
+    }
+
+    private static void Aerodynamics()
+    {
+        Check(Abs(FlightModel.Density(0) - 1.225f) < .001f &&
+            Abs(FlightModel.Density(5000) - .736f) < .002f, "ISA at sea level and 5 km");
+        float drag = Fly(default, 1).Drag;
+        Check(Abs(Fly(default, 1, speed: 150).Drag / drag - 4) < .01f &&
+            Fly(default, 1, height: 5000).Drag < drag, "quadratic drag and lower drag at altitude");
+        Check(Fly(new PilotInput { ToggleGear = true }, 1).Drag < drag &&
+            Fly(new PilotInput { ToggleFlaps = true }, 1).Drag > drag &&
+            Fly(new PilotInput { ToggleFlaps = true }, 1).Lift > Fly(default, 1).Lift, "gear and flap forces");
+        var slow = Fly(default, 50, speed: 20);
+        Check(slow.Stalled && slow.Velocity.Y < 0, "underspeed loses altitude");
+        foreach (int sign in new[] { -1, 1 })
+        {
+            Check(sign * Fly(new PilotInput { Roll = sign }, 45).Bank > .3f, "roll " + sign);
+            Check(sign * Fly(new PilotInput { Yaw = sign }, 45).Forward.X > .04f, "yaw " + sign);
+            Check(sign * Fly(new PilotInput { Pitch = sign }, 45).Forward.Y > .04f, "pitch " + sign);
+            var turn = Fly(new PilotInput { Mouse = new Vector2(sign * .25f, 0) }, 140);
+            Check(sign * turn.Velocity.X > 1 && sign * turn.Forward.X > 0, "mouse bank turns path " + sign);
+            var pitch = Fly(new PilotInput { Mouse = new Vector2(0, sign * .25f) }, 65);
+            Check(sign * pitch.Forward.Y > .02f, "mouse pitch " + sign);
+        }
+        var landing = Fly(default, 180, height: .25f, speed: 42);
+        Check(landing.Grounded && !landing.Crashed, "soft touchdown with wheels down");
+        var impact = Fly(new PilotInput { ToggleGear = true }, 240, height: 1, speed: 10);
+        Check(impact.Crashed && impact.Speed == 0, "gear-up ground contact ends flight");
+    }
+
+    private static float Liftoff(float altitude, bool flaps)
+    {
+        var session = new FlightSession(new Vector3(0,altitude,0), 0);
+        var p = session.Plane;
+        for (int i = 0; i < 3600 && p.Grounded; i++)
+            session.Advance(FlightModel.StepSeconds, new PilotInput {
+                Power = 1, Pitch = 1, ToggleFlaps = i == 0 && flaps
+            }, (x,z) => altitude);
+        float speed = p.Speed;
+        Check(!p.Grounded && speed >= FlightModel.StallSpeed(altitude, flaps) && p.Position.Z < 450,
+            $"liftoff at {altitude} m, flaps={flaps}: {speed*3.6f:F1} km/h after {p.Position.Z:F1} m");
+        for (int i = 0; i < 40; i++)
+            session.Advance(.1f, new PilotInput { Power = 1, Pitch = 1 }, (x,z) => altitude);
+        Check(!p.Crashed && p.Position.Y > altitude + 4, "sustained climb");
+        return speed;
+    }
+
+    private static FlightSession Replay(int fps)
+    {
+        var s = new FlightSession(Vector3.Zero, .18f);
+        for (int i = 0; i < 38 * fps; i++)
+        {
+            s.Advance(1f/fps, new PilotInput {
+                Power = 1, Pitch = i < 18*fps ? 1 : 0, ToggleGear = i == 19*fps,
+                Roll = i >= 24*fps && i < 25*fps ? .45f : 0, Fire = i >= 31*fps
+            }, Flat);
+        }
+        return s;
+    }
+
+    private static void CheckAircraft()
+    {
+        using var stream = typeof(Program).Assembly.GetManifestResourceStream("RunwaySkylines.Spitfire");
+        using var reader = new System.IO.BinaryReader(stream);
+        Check(reader.ReadUInt32() == 0x314D5352, "aircraft resource header");
+        var texture = reader.ReadBytes(reader.ReadInt32());
+        Check(texture[0] == 137 && texture[1] == 80 && texture[2] == 78 && texture[3] == 71, "embedded PNG");
+        Vector3 ReadVector() => new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+        var lo = new Vector3(float.MaxValue);
+        var hi = new Vector3(float.MinValue);
+        int triangles = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            var pivot = ReadVector();
+            int vertices = reader.ReadInt32(), indices = reader.ReadInt32();
+            triangles += indices / 3;
+            for (int j = 0; j < vertices; j++)
+            {
+                var point = pivot + ReadVector();
+                lo = Vector3.Min(lo, point);
+                hi = Vector3.Max(hi, point);
+                ReadVector();
+                reader.ReadSingle();
+                reader.ReadSingle();
+            }
+            for (int j = 0; j < indices; j++)
+                if (reader.ReadUInt16() >= vertices) throw new Exception("invalid mesh index");
+        }
+        Check(stream.Position == stream.Length && triangles == 1788 &&
+            Abs(hi.Z - 2.6f) < .01f && Abs(hi.X - lo.X - 11.23f) < .01f && Abs(hi.Z - lo.Z - 9.12f) < .01f,
+            "airframe, propeller and gear dimensions, indices and nose alignment");
+    }
+
+    public static void Main()
+    {
+        CheckAircraft();
+        Placement();
+        ControlsAndCamera();
+        Aerodynamics();
+        var clean = Liftoff(0, false);
+        Check(Liftoff(0, true) < clean && Liftoff(2000, false) > clean, "flap and density shift rotation speed");
+        var a = Replay(30);
+        var b = Replay(144);
+        Check(!a.Plane.Crashed && !a.Plane.Grounded && a.Bursts == b.Bursts &&
+            Vector3.Distance(a.Plane.Position, b.Plane.Position) < .1f,
+            "same timed flight at 30 and 144 FPS");
+        Console.WriteLine($"{_checks} checks passed.");
+    }
+}

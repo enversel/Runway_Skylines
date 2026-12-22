@@ -1,6 +1,20 @@
-# M0 — 로컬 개발 및 테스트
+# M1 — 로컬 개발 및 테스트
 
-Runway Skylines는 현재 **v0.0.1 UI 프로토타입**입니다. 도시 화면 왼쪽 상단의 비행기 아이콘을 눌러 메뉴를 열고 닫을 수 있도록 구현했습니다. 실제 비행 기능은 없습니다. 이 빌드는 PDX에 게시하지 않습니다.
+Runway Skylines v0.1.0은 개발용 자유비행 프로토타입입니다. PDX 게시용 빌드가 아닙니다.
+
+## 게임 없이 실행하는 검사
+
+.NET 8 SDK와 Node.js 18 이상이 필요합니다. 저장소 루트에서 실행합니다.
+
+```powershell
+dotnet run --project .\Tests\FlightTests.csproj -c Release
+Set-Location .\UI
+npm.cmd ci --ignore-scripts
+npm.cmd test
+Set-Location ..
+```
+
+C# 검사는 본체와 같은 Flight 소스, 기체 리소스, 지형 교차, 배치 단계, 조작, 공력, 이착륙, 프레임률별 결과를 확인합니다. UI 검사는 번들을 만들어 모의 CS2 바인딩으로 화면 전환과 트리거를 확인합니다. 전체 DLL과 실제 게임의 입력 및 카메라 동작은 아래 절차로 별도 확인합니다.
 
 ## 준비
 - Windows에서 Cities: Skylines II와 게임의 Options → Modding 공식 모딩 도구가 설치된 상태를 사용합니다. 현재 목표 게임 버전은 1.7.0f1입니다.
@@ -24,7 +38,7 @@ npm.cmd ci --ignore-scripts
 npm.cmd test
 ```
 
-테스트는 게임 SDK 없이도 JS 번들 등록·열기/닫기 및 바인딩 이름을 확인합니다. 실제 게임 동작을 대체하지 않습니다.
+UI 테스트가 끝나면 같은 UI 디렉터리에서 다음 명령을 실행합니다.
 
 ```powershell
 $modsPath = $env:CSII_LOCALMODSPATH
@@ -40,15 +54,15 @@ DLL과 `RunwaySkylines.mjs`, `RunwaySkylines.css`가 동일한 모드 폴더에 
 ## 실게임 점검 (아직 확인되지 않음)
 
 1. 개발용 플레이셋에서 Runway Skylines 로컬 빌드만 사용합니다. 중복된 구버전은 비활성화합니다. 저장본 복사본으로 진입하세요.
-2. 도시 화면 왼쪽 상단에 비행기 아이콘이 한 개 나타나는지, 일반 게임 버튼과 나란히 동작하는지 확인하십시오.
-3. 아이콘을 눌러 Runway Skylines 패널을 열고, 자유비행 기능이 비활성화된 상태인지 확인합니다.
-4. ×, 도시로 돌아가기, 아이콘 재클릭으로 각각 닫고 다시 열어봅니다. 패널 밖 일반 도시 UI 조작이 가능해야 합니다.
-5. 저장본을 다시 로드하거나 메뉴로 돌아갔다 다른 도시를 여세요. 패널이 닫혀 시작하며 버튼 중복, 저장본 변화, 카메라/도시 입력 변화가 없어야 합니다.
-6. 오류가 나면 게임을 종료하고 다음 로그를 공유하십시오.
+2. 평탄한 공터 근처로 줌인하고 왼쪽 상단 비행기 버튼을 누릅니다. 모형과 노란 450m 안내선이 지면 커서를 따라가고 Q/E로 회전하는지 확인합니다. 좌클릭 전에는 이륙 버튼이 없어야 합니다.
+3. 좌클릭 확정 후 마우스를 움직여도 기체가 고정되는지, 다시 배치 후 이륙을 누르면 같은 위치와 방위에서 1인칭으로 시작하는지 확인합니다.
+4. W로 110%까지 가속하고 T로 이륙합니다. 마우스 복원, Q/E·T/G·A/D, 플랩 F, 기어 L, 3인칭 전환 P, 좌클릭 발사, 우클릭 유지 중 조작 잠금과 시야 복원을 점검합니다. 비행 중 도시 명령이 실행되지 않아야 합니다.
+5. 바퀴를 펴서 완만히 착륙한 뒤 S로 멈춥니다. 실패 시 복귀, 배치 취소, Esc, 창 전환, 저장본 재로드, 모드 종료 후 카메라와 커서 및 도시 입력 복구를 확인합니다. 반복 실행 시 기체나 안내선이 남지 않아야 합니다.
+6. 오류가 나면 게임을 종료하고 다음 로그를 확인합니다.
 
 ```powershell
 $log = Join-Path $env:USERPROFILE 'AppData\LocalLow\Colossal Order\Cities Skylines II\Logs\RunwaySkylines.Mod.log'
 Get-Content -LiteralPath $log -Tail 100
 ```
 
-로그의 예상 항목: `Runway Skylines loaded. M0 UI prototype.`, `Runway Skylines UI bindings registered.`, `Runway Skylines menu opened.`, `Runway Skylines menu closed.`.
+로그의 예상 항목: `Runway Skylines loaded. M1 flight prototype.`, `Runway Skylines UI bindings registered.`, `Runway Skylines menu opened.`, `Runway Skylines menu closed.`.

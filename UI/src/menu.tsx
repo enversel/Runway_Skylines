@@ -1,7 +1,10 @@
 import React from "react";
 import { useValue } from "cs2/api";
 import { FloatingButton } from "cs2/ui";
-import { closeMenu, menuOpen$, toggleMenu } from "./bindings";
+import {
+  aimX$, aimY$, closeMenu, instruments$, menuOpen$, notice$, place, reposition,
+  Stage, stage$, startFlight, toggleMenu, tracers$
+} from "./bindings";
 import { toolbarIcon } from "./toolbar-icon";
 import styles from "./menu.module.css";
 
@@ -12,25 +15,57 @@ export function RunwayLauncher() {
 }
 
 export function RunwayMenu() {
-  if (!useValue(menuOpen$)) return null;
-  return (
-    <section className={styles.panel} aria-label="Runway Skylines">
-      <header className={styles.header}>
-        <div>
-          <div className={styles.kicker}>RUNWAY / SKYLINES</div>
-          <h2 className={styles.title}>Runway Skylines</h2>
+  const open = useValue(menuOpen$);
+  const stage = useValue(stage$);
+  const instruments = useValue(instruments$);
+  const notice = useValue(notice$);
+  const x = useValue(aimX$), y = useValue(aimY$);
+  const tracers = useValue(tracers$);
+  if (stage === Stage.Flying) {
+    return (
+      <div className={styles.overlay} onContextMenu={e => e.preventDefault()}>
+        <div className={styles.readout}>{instruments}</div>
+        <div className={styles.sight}>+</div>
+        <div className={styles.aim} style={{ left: (50 + x * 22) + "%", top: (50 - y * 30) + "%" }} />
+        {tracers && tracers.split(" ").map((point, index) => {
+          const [u, v] = point.split(",").map(Number);
+          return <div key={index} className={styles.tracer} style={{ left: u / 10 + "%", top: v / 10 + "%" }} />;
+        })}
+        <div className={styles.keys}>
+          W/S 출력 · T/G 피치 · Q/E 요 · A/D 롤 · F 플랩 · L 기어 · P 시점 · 좌클릭 발사 · 우클릭 둘러보기 · Esc 종료
         </div>
-        <button className={styles.close} onClick={closeMenu} aria-label="닫기 / Close">×</button>
-      </header>
-      <div className={styles.badge}>M0 · v0.0.1 · PROTOTYPE</div>
-      <p className={styles.intro}>도시를 하늘에서 다시 만나세요.<br />See your city from above.</p>
-      <div className={styles.card}>
-        <div className={styles.cardTitle}>자유비행 / Free flight</div>
-        <div className={styles.sub}>이륙·착륙 선택 기능은 개발 예정입니다.<br />Takeoff and landing selection: planned.</div>
-        <button className={styles.unavailable} disabled>준비 중 / Coming soon</button>
       </div>
-      <p className={styles.notice}>현재는 메뉴 진입·종료만 가능합니다. 도시 상태는 변경되지 않습니다.</p>
-      <button className={styles.back} onClick={closeMenu}>도시로 돌아가기 / Back to city</button>
-    </section>
+    );
+  }
+  if (!open) return null;
+  return (
+    <div className={styles.overlay}>
+      {stage === Stage.Preview && <div className={styles.map} onMouseDown={e => {
+        if (e.button === 0) place();
+      }} />}
+      <section className={styles.panel} aria-label="Runway Skylines">
+        <header className={styles.header}>
+          <div>
+            <div className={styles.kicker}>RUNWAY / SKYLINES</div>
+            <h2 className={styles.title}>Spitfire Mk Ia</h2>
+          </div>
+          <button className={styles.close} onClick={closeMenu} aria-label="닫기 / Close">×</button>
+        </header>
+        {notice && <div className={styles.notice}>{notice}</div>}
+        {stage === Stage.Preview && <div className={styles.card}>
+          <div className={styles.cardTitle}>이륙 지점 선택</div>
+          <p className={styles.intro}>평탄한 지면에 기체를 놓으세요. Q/E로 방향을 돌리고 좌클릭으로 확정합니다.</p>
+          <div className={styles.badge}>노란 경로 450 m · 장애물은 직접 확인하세요</div>
+        </div>}
+        {stage === Stage.Placed && <div className={styles.card}>
+          <div className={styles.cardTitle}>이륙 준비 완료</div>
+          <p className={styles.intro}>W로 가속하고 실속 기준 속도를 넘으면 T 또는 마우스로 기수를 올리세요. S는 감속과 지상 제동입니다.</p>
+          <button className={styles.launch} onClick={startFlight}>이륙 / Take off</button>
+          <button className={styles.back} onClick={reposition}>다시 배치</button>
+        </div>}
+        {instruments && <div className={styles.notice}>{instruments}</div>}
+        <button className={styles.back} onClick={closeMenu}>도시로 돌아가기 / Back to city</button>
+      </section>
+    </div>
   );
 }
