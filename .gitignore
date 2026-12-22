@@ -1,0 +1,13 @@
+# Local build artifacts and private credentials
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.log
+*.env
+.env*
+node_modules/
+UI/.test-build/
+UI/dist/
+pdx_account.txt

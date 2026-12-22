@@ -1,0 +1,11 @@
+<Publish>
+  <!-- Reserved for a future release; local M0 build only. -->
+  <ModId Value="" />
+  <DisplayName Value="Runway Skylines" />
+  <ShortDescription Value="Explore your city from the air." />
+  <LongDescription>Development prototype. This build provides the in-game menu only.</LongDescription>
+  <Tag Value="Code Mod" />
+  <ModVersion Value="0.0.1" />
+  <GameVersion Value="1.7.0f1" />
+  <ExternalLink Type="github" Url="https://github.com/enversel/Runway_Skylines" />
+</Publish>
