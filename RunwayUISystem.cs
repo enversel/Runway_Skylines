@@ -7,6 +7,7 @@ using Game.Simulation;
 using Game.UI;
 using UnityEngine.Scripting;
 using RunwaySkylines.Flight;
+using Stage = global::RunwaySkylines.Flight.Stage;
 
 namespace RunwaySkylines
 {

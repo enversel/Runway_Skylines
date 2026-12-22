@@ -5,6 +5,7 @@ using Game.Input;
 using Game.Rendering;
 using Game.Simulation;
 using RunwaySkylines.Flight;
+using Stage = global::RunwaySkylines.Flight.Stage;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.InputSystem;
