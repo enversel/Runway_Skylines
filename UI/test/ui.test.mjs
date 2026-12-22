@@ -57,6 +57,26 @@ test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async (
   Object.assign(values, { MenuOpen: false, Stage: 3, AimX: 1, AimY: -1, Tracers: "250,700 750,700" });
   assert.ok(find(Menu(), n => n.props.style?.left === "72%" && n.props.style.top === "80%"));
   assert.ok(find(Menu(), n => n.props.style?.left === "25%" && n.props.style.top === "70%"));
+  const telemetry = (label) => find(Menu(), n => n.props["data-telemetry"] === label);
+  values.Instruments = "3인칭   비행   231 km/h   AGL 642 m   출력 100%   실속 기준 130 km/h\n플랩 접힘   기어 전개   뱅크 -8°   발사 0";
+  assert.equal(telemetry("THR").props.children, "100%");
+  assert.equal(telemetry("THR").props.className, undefined);
+  assert.equal(telemetry("SPD").props.children, "231 km/h");
+  assert.equal(telemetry("AGL").props.children, "642 m");
+  assert.equal(telemetry("STALL").props.children, "130 km/h");
+  assert.equal(telemetry("FLAPS").props.children, "접힘");
+  assert.equal(telemetry("GEAR").props.children, "전개");
+  assert.equal(telemetry("BANK").props.children, "-8°");
+  assert.equal(telemetry("VIEW").props.children, "3인칭");
+  assert.equal(telemetry("MODE").props.children, "비행");
+  values.Instruments = values.Instruments.replace("출력 100%", "WEP 110%");
+  assert.equal(telemetry("THR").props.children, "110% WEP");
+  assert.match(telemetry("THR").props.className, /runway_wep_/);
+  values.Instruments = values.Instruments.replace("WEP 110%", "WEP 100%");
+  assert.match(telemetry("THR").props.className, /runway_wep_/);
+  // On entry the C# HUD may still have an empty value for a frame.
+  values.Instruments = "";
+  assert.equal(telemetry("THR"), undefined);
   values.Stage = 0;
   assert.equal(Menu(), null);
   values.MenuOpen = true;

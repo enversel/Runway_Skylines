@@ -33,6 +33,7 @@ namespace RunwaySkylines
         private readonly AircraftView _aircraft = new AircraftView();
         private int _frame = -1;
         private double _nextLeftRepeat, _nextRightRepeat;
+        private float _thirdPersonDistance = 21f;
 
         public Takeoff Setup { get; private set; }
         public FlightSession Session => Setup.Session;
@@ -88,6 +89,23 @@ namespace RunwaySkylines
 
         private static float Axis(bool negative, bool positive) => (positive ? 1 : 0) - (negative ? 1 : 0);
 
+        // Fine rotation already normalizes both 120-unit and normalized wheel ticks.
+        // Its negative-up convention also makes forward wheel motion reduce camera distance.
+        private static float ZoomFactor(float wheel, float step) =>
+            Mathf.Pow(step, PlacementRotation.WheelDelta(wheel) / PlacementRotation.FineRadians);
+
+        private void ZoomPlacement(float wheel)
+        {
+            if (PlacementRotation.WheelDelta(wheel) == 0) return;
+            var camera = _cameras.gamePlayController;
+            if (camera == null) return;
+            var range = camera.zoomRange;
+            // The full-screen placement overlay owns the pointer, and the global barrier
+            // deliberately blocks city actions. Adjust the native gameplay camera directly
+            // instead of allowing underlying city input through the overlay.
+            camera.zoom = Mathf.Clamp(camera.zoom * ZoomFactor(wheel, 1.18f), range.min, range.max);
+        }
+
         public bool Update()
         {
             var kb = Keyboard.current;
@@ -100,21 +118,26 @@ namespace RunwaySkylines
             _frame = Time.frameCount;
 
             _heights = _terrain.GetHeightData();
+            float wheel = mouse.scroll.ReadValue().y;
+            bool shift = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+            var im = InputManager.instance;
+            bool canUsePlacementInput = im != null && !im.hasInputFieldFocus;
             if (Setup.Stage == Stage.Preview)
             {
                 var ray = _cameras.activeCamera.ScreenPointToRay(mouse.position.ReadValue());
                 var ground = Takeoff.Pick(ToNumerics(ray.origin), ToNumerics(ray.direction), _height);
-                var im = InputManager.instance;
                 float turn = 0;
-                if (im != null && !im.hasInputFieldFocus)
+                if (canUsePlacementInput)
                 {
                     double now = Time.realtimeSinceStartupAsDouble;
                     if (PlacementRotation.RotateHeld(kb.qKey.wasPressedThisFrame, kb.qKey.isPressed, now, ref _nextLeftRepeat))
                         turn -= PlacementRotation.CoarseRadians;
                     if (PlacementRotation.RotateHeld(kb.eKey.wasPressedThisFrame, kb.eKey.isPressed, now, ref _nextRightRepeat))
                         turn += PlacementRotation.CoarseRadians;
-                    if (im.controlOverWorld && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed))
-                        turn += PlacementRotation.WheelDelta(mouse.scroll.ReadValue().y);
+                    // The placement map covers the viewport, so controlOverWorld is false
+                    // even over terrain. Raw wheel input is ours during this stage.
+                    if (shift) turn += PlacementRotation.WheelDelta(wheel);
+                    else ZoomPlacement(wheel);
                 }
                 else _nextLeftRepeat = _nextRightRepeat = 0;
                 Setup.Move(ground, turn);
@@ -126,6 +149,7 @@ namespace RunwaySkylines
             if (Setup.Stage == Stage.Placed)
             {
                 _nextLeftRepeat = _nextRightRepeat = 0;
+                if (canUsePlacementInput && !shift) ZoomPlacement(wheel);
                 return true;
             }
 
@@ -146,6 +170,8 @@ namespace RunwaySkylines
             if (!mouse.leftButton.isPressed) _armed = true;
             Session.Advance(Time.unscaledDeltaTime, input, _height);
             if (Session.Plane.Crashed) return false;
+            if (Session.Pilot.ThirdPerson && PlacementRotation.WheelDelta(wheel) != 0)
+                _thirdPersonDistance = Mathf.Clamp(_thirdPersonDistance * ZoomFactor(wheel, 1.12f), 12f, 72f);
             UpdateView();
             return true;
         }
@@ -165,7 +191,7 @@ namespace RunwaySkylines
             if (pilot.ThirdPerson)
             {
                 var orbit = body * Quaternion.Euler(12 - look.Y, look.X, 0);
-                var eye = position - orbit * Vector3.forward * 21;
+                var eye = position - orbit * Vector3.forward * _thirdPersonDistance;
                 eye.y = Mathf.Max(eye.y, Height(eye.x, eye.z) + 1.5f);
                 _view.position = eye;
                 _view.rotation = Quaternion.LookRotation(position + orbit * Vector3.up * 1.6f - eye,

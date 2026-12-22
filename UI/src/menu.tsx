@@ -14,6 +14,34 @@ export function RunwayLauncher() {
     selected={open} onSelect={toggleMenu} tooltipLabel="Runway Skylines" />;
 }
 
+// The game binding is deliberately kept backward-compatible: render its fixed
+// flight telemetry fields as individual rows, without changing the simulation.
+function flightReadout(instruments: string) {
+  const parsed = /^(\S+)\s+(\S+)\s+(-?\d+)\s*km\/h\s+AGL\s+(-?\d+)\s*m\s+(WEP|출력)\s+(\d+)%\s+실속 기준\s+(\d+)\s*km\/h\s+플랩\s+(\S+)\s+기어\s+(\S+)\s+뱅크\s+(-?\d+)°/u.exec(instruments.trim());
+  const rows = parsed ? [
+    ["THR", parsed[6] + "%" + (parsed[5] === "WEP" ? " WEP" : "")],
+    ["SPD", parsed[3] + " km/h"],
+    ["AGL", parsed[4] + " m"],
+    ["STALL", parsed[7] + " km/h"],
+    ["FLAPS", parsed[8]],
+    ["GEAR", parsed[9]],
+    ["BANK", parsed[10] + "°"],
+    ["VIEW", parsed[1]],
+    ["MODE", parsed[2]]
+  ] : [];
+  const wep = parsed != null && (parsed[5] === "WEP" || Number(parsed[6]) > 100);
+  return (
+    <div className={styles.readout} aria-label="Flight instruments">
+      {rows.map(([label, value]) => (
+        <div className={styles.instrumentRow} key={label}>
+          <span className={styles.instrumentLabel}>{label}</span>
+          <span data-telemetry={label} className={label === "THR" && wep ? styles.wep : undefined}>{value}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function RunwayMenu() {
   const open = useValue(menuOpen$);
   const stage = useValue(stage$);
@@ -24,7 +52,7 @@ export function RunwayMenu() {
   if (stage === Stage.Flying) {
     return (
       <div className={styles.overlay} onContextMenu={e => e.preventDefault()}>
-        <div className={styles.readout}>{instruments}</div>
+        {flightReadout(instruments)}
         <div className={styles.sight}>+</div>
         <div className={styles.aim} style={{ left: (50 + x * 22) + "%", top: (50 - y * 30) + "%" }} />
         {tracers && tracers.split(" ").map((point, index) => {

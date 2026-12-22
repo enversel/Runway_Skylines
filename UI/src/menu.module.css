@@ -47,13 +47,32 @@
   border: 0; border-radius: 6rem; color: #132b3b; background-color: #ffd269;
 }
 .launch:hover { background-color: #ffe7a8; }
-.readout, .keys {
-  position: absolute; background-color: rgba(7, 21, 32, .84);
-  color: #f2fcff; padding: 10rem 16rem; border-radius: 6rem;
-  pointer-events: none; white-space: pre; line-height: 1.5;
+.readout {
+  position: absolute;
+  left: 28rem;
+  top: 72rem;
+  color: #fff;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 16rem;
+  font-weight: 600;
+  line-height: 1.22;
+  white-space: nowrap;
+  text-shadow: 1rem 1rem 2rem #000, -1rem -1rem 2rem #000;
+  pointer-events: none;
 }
-.readout { left: 24rem; top: 112rem; font-size: 16rem; }
-.keys { left: 50%; transform: translateX(-50%); bottom: 112rem; font-size: 13rem; }
+.instrumentRow {
+  display: flex;
+  flex-direction: row;
+  align-items: baseline;
+}
+.instrumentLabel { width: 84rem; flex-shrink: 0; }
+.wep { color: #ff3737; }
+.keys {
+  position: absolute; left: 50%; transform: translateX(-50%); bottom: 112rem;
+  background-color: rgba(7, 21, 32, .84); color: #f2fcff;
+  padding: 10rem 16rem; border-radius: 6rem; pointer-events: none;
+  white-space: pre; line-height: 1.5; font-size: 13rem;
+}
 .sight, .aim, .tracer {
   position: absolute; transform: translate(-50%, -50%); pointer-events: none;
 }

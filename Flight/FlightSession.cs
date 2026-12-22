@@ -56,11 +56,23 @@ namespace RunwaySkylines.Flight
             if (input.ToggleGear) GearDown = !GearDown;
         }
 
+        private void RecoverThrottle()
+        {
+            // Releasing boost returns to cruise power gradually, never below 100%.
+            if (Throttle > 1f)
+                Throttle = Max(1f, Throttle - .15f * FlightModel.StepSeconds);
+        }
+
         public void Tick(float power)
         {
-            if (Looking) return;
+            if (Looking)
+            {
+                if (power <= 0) RecoverThrottle();
+                return;
+            }
             Aim *= (float)Exp(-2.2f * FlightModel.StepSeconds);
-            Throttle = Limit(Throttle + power * .55f * FlightModel.StepSeconds, 0, 1.10f);
+            if (power == 0) RecoverThrottle();
+            else Throttle = Limit(Throttle + power * .55f * FlightModel.StepSeconds, 0, 1.10f);
             Brake = power < 0 && Throttle == 0;
         }
     }

@@ -62,6 +62,27 @@ internal static class Program
             setup.Session.Plane.Forward.X > .999f, "reposition and launch once on selected heading");
     }
 
+    private static void ThrottleControls()
+    {
+        var pilot = new Controls();
+        for (int i = 0; i < 240; i++) pilot.Tick(1);
+        Check(pilot.Throttle == 1.10f, "holding W reaches 110 percent maximum");
+        pilot.Tick(0);
+        Check(pilot.Throttle > 1f && pilot.Throttle < 1.10f, "W release gradually reduces boost");
+        for (int i = 0; i < 120; i++) pilot.Tick(0);
+        Check(pilot.Throttle == 1f, "boost recovers to exactly 100 percent");
+        pilot.Tick(0);
+        Check(pilot.Throttle == 1f, "normal power remains set after W release");
+        pilot.Tick(-1);
+        float reduced = pilot.Throttle;
+        pilot.Tick(0);
+        Check(reduced < 1f && pilot.Throttle == reduced, "S lowers power and neutral retains cruise setting");
+        for (int i = 0; i < 240; i++) pilot.Tick(1);
+        pilot.Sample(new PilotInput { Look = true });
+        pilot.Tick(0);
+        Check(pilot.Throttle > 1f && pilot.Throttle < 1.10f, "boost recovers when looking without W");
+    }
+
     private static void ControlsAndCamera()
     {
         var session = new FlightSession(Vector3.Zero, 0);
@@ -81,7 +102,7 @@ internal static class Program
             Look = true, Mouse = new Vector2(.2f,.1f), Power = -1, Yaw = 1, Pitch = -1,
             Roll = 1, Fire = true, ToggleGear = true, ToggleFlaps = true, ChangeView = true
         }, Flat);
-        Check(pilot.LookAngles.Length() > .5f && pilot.Aim == Vector2.Zero && pilot.Throttle == 1.1f &&
+        Check(pilot.LookAngles.Length() > .5f && pilot.Aim == Vector2.Zero && pilot.Throttle < 1.1f && pilot.Throttle > 1f &&
             pilot.GearDown && !pilot.Flaps && !pilot.ThirdPerson && session.Bursts == 0 &&
             pilot.Yaw == 0 && pilot.Roll == 0 && pilot.Pitch == 0, "free look locks controls and firing");
         session.Advance(.02f, new PilotInput { Mouse = Vector2.One }, Flat);
@@ -193,6 +214,7 @@ internal static class Program
     {
         CheckAircraft();
         Placement();
+        ThrottleControls();
         ControlsAndCamera();
         Aerodynamics();
         var clean = Liftoff(0, false);

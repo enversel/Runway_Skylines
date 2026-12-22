@@ -18,9 +18,11 @@
     <Reference Include="Unity.Collections"><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><Private>false</Private></Reference>
     <EmbeddedResource Include="Assets/Spitfire.bytes" LogicalName="RunwaySkylines.Spitfire" />
+    <EmbeddedResource Include="Assets/SpitfireHigh.bytes" LogicalName="RunwaySkylines.SpitfireHigh" />
     <Reference Include="UnityEngine.ImageConversionModule"><Private>false</Private></Reference>
     <Reference Include="Unity.InputSystem"><Private>false</Private></Reference>
     <Reference Include="Unity.Mathematics"><Private>false</Private></Reference>
+    <Reference Include="Colossal.Mathematics"><Private>false</Private></Reference>
     <Reference Include="System.Numerics" Condition="'$(TargetFramework)' == 'net472'"><Private>false</Private></Reference>
     <Compile Remove="Tests\**\*.cs" />
     <Compile Remove="UI\**\*.cs" />
