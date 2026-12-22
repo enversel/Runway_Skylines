@@ -32,6 +32,7 @@ namespace RunwaySkylines
         private readonly bool _hideCursor;
         private readonly AircraftView _aircraft = new AircraftView();
         private int _frame = -1;
+        private double _nextLeftRepeat, _nextRightRepeat;
 
         public Takeoff Setup { get; private set; }
         public FlightSession Session => Setup.Session;
@@ -103,14 +104,30 @@ namespace RunwaySkylines
             {
                 var ray = _cameras.activeCamera.ScreenPointToRay(mouse.position.ReadValue());
                 var ground = Takeoff.Pick(ToNumerics(ray.origin), ToNumerics(ray.direction), _height);
-                float turn = Axis(kb.qKey.isPressed, kb.eKey.isPressed);
-                Setup.Move(ground, turn * 1.3f * Time.unscaledDeltaTime);
+                var im = InputManager.instance;
+                float turn = 0;
+                if (im != null && !im.hasInputFieldFocus)
+                {
+                    double now = Time.realtimeSinceStartupAsDouble;
+                    if (PlacementRotation.RotateHeld(kb.qKey.wasPressedThisFrame, kb.qKey.isPressed, now, ref _nextLeftRepeat))
+                        turn -= PlacementRotation.CoarseRadians;
+                    if (PlacementRotation.RotateHeld(kb.eKey.wasPressedThisFrame, kb.eKey.isPressed, now, ref _nextRightRepeat))
+                        turn += PlacementRotation.CoarseRadians;
+                    if (im.controlOverWorld && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed))
+                        turn += PlacementRotation.WheelDelta(mouse.scroll.ReadValue().y);
+                }
+                else _nextLeftRepeat = _nextRightRepeat = 0;
+                Setup.Move(ground, turn);
                 if (ground.HasValue)
                     _aircraft.Preview(ToUnity(ground.Value), Setup.Heading * Mathf.Rad2Deg, _height);
                 else _aircraft.HidePreview();
                 return true;
             }
-            if (Setup.Stage == Stage.Placed) return true;
+            if (Setup.Stage == Stage.Placed)
+            {
+                _nextLeftRepeat = _nextRightRepeat = 0;
+                return true;
+            }
 
             // Ignore the click which launched the session and the cursor lock's first delta.
             var delta = mouse.delta.ReadValue() / Mathf.Max(1, Screen.height);

@@ -30,6 +30,19 @@ internal static class Program
 
     private static void Placement()
     {
+        double nextRepeat = 0;
+        Check(Abs(PlacementRotation.CoarseRadians * 180 / PI - 45) < .001f &&
+            Abs(PlacementRotation.FineRadians * 180 / PI - 2.5f) < .001f, "placement 45 and 2.5 degree steps");
+        Check(Abs(PlacementRotation.WheelDelta(120) + PlacementRotation.FineRadians) < .0001f &&
+            Abs(PlacementRotation.WheelDelta(-240) - 2 * PlacementRotation.FineRadians) < .0001f &&
+            Abs(PlacementRotation.WheelDelta(1) + PlacementRotation.FineRadians) < .0001f &&
+            PlacementRotation.WheelDelta(0) == 0 &&
+            PlacementRotation.WheelDelta(float.NaN) == 0, "placement wheel ticks and invalid deltas");
+        Check(PlacementRotation.RotateHeld(true, true, 1, ref nextRepeat) &&
+            !PlacementRotation.RotateHeld(false, true, 1.05, ref nextRepeat) &&
+            PlacementRotation.RotateHeld(false, true, 1.13, ref nextRepeat) &&
+            !PlacementRotation.RotateHeld(false, false, 1.14, ref nextRepeat) && nextRepeat == 0,
+            "placement key press and held repeat");
         var setup = new Takeoff(0);
         setup.Place();
         Check(setup.Stage == Stage.Preview && !setup.Launch(), "empty click and premature launch ignored");

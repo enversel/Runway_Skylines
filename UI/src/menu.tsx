@@ -54,7 +54,7 @@ export function RunwayMenu() {
         {notice && <div className={styles.notice}>{notice}</div>}
         {stage === Stage.Preview && <div className={styles.card}>
           <div className={styles.cardTitle}>이륙 지점 선택</div>
-          <p className={styles.intro}>평탄한 지면에 기체를 놓으세요. Q/E로 방향을 돌리고 좌클릭으로 확정합니다.</p>
+          <p className={styles.intro}>평탄한 지면에 기체를 놓으세요. Q/E로 45°, Shift+휠로 2.5°씩 회전하고 좌클릭으로 확정합니다.</p>
           <div className={styles.badge}>노란 경로 450 m · 장애물은 직접 확인하세요</div>
         </div>}
         {stage === Stage.Placed && <div className={styles.card}>
