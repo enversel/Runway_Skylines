@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "나레이션 및 경고음 볼륨 (%)",
   "settings.NarrationVolumePercent.desc": "고도 콜아웃과 음성 경고의 음량을 비행 효과음과 별도로 조절합니다.",
   "settings.ResetControls.label": "비행 조작 초기화",
-  "settings.ResetControls.desc": "기본 비행 키 할당을 복원합니다.",
+  "settings.ResetControls.desc": "기본 키보드 및 컨트롤러 조작 할당을 복원합니다.",
   "settings.PowerUpKey.label": "출력 증가",
   "settings.PowerDownKey.label": "출력 감소",
   "settings.PitchDownKey.label": "기수 내리기",
@@ -19,5 +19,16 @@
   "settings.FlapsKey.label": "플랩 전환",
   "settings.GearKey.label": "랜딩기어 전환",
   "settings.ViewKey.label": "시점 전환",
-  "settings.remap.desc": "이 조작의 키를 변경합니다. Esc 종료, 마우스 및 휠 조작은 고정입니다."
+  "settings.remap.desc": "이 조작의 키를 변경합니다. Esc 종료, 마우스 및 휠 조작은 고정입니다.",
+  "settings.tab.Keyboard": "키보드",
+  "settings.tab.Controller": "컨트롤러",
+  "settings.group.Pad": "컨트롤러 조작",
+  "settings.padRemap.desc": "RT, LT, LB, RB, 방향키 위/아래 또는 Y를 지정하세요. 나머지 버튼과 스틱은 고정되며 사용할 수 없는 할당은 작동하지 않습니다.",
+  "settings.PadPowerUpKey.label": "출력 증가",
+  "settings.PadPowerDownKey.label": "출력 감소",
+  "settings.PadYawLeftKey.label": "기수 왼쪽 / 배치 왼쪽 회전",
+  "settings.PadYawRightKey.label": "기수 오른쪽 / 배치 오른쪽 회전",
+  "settings.PadFlapsKey.label": "플랩 전환",
+  "settings.PadGearKey.label": "랜딩기어 전환",
+  "settings.PadViewKey.label": "시점 전환"
 }

@@ -32,5 +32,12 @@
   "bailout.viewFirst": "1. osoba",
   "bailout.viewThird": "3. osoba",
   "bailout.controls": "WASD Ruch · P Widok",
-  "bailout.autoReturn": "Automatyczny powrót po lądowaniu"
+  "bailout.autoReturn": "Automatyczny powrót po lądowaniu",
+  "pad.placement": "LS: przesuń · {0}: obrót · {1}: zoom · A: potwierdź",
+  "pad.takeoff": "A: rozpocznij lot · X: ustaw ponownie. Zwiększ moc za pomocą {0}; odciągnij LS, aby unieść nos.",
+  "pad.flight": "LS pochylenie/przechylenie · {0} odchylenie · {1} moc · RS rozglądanie · {2} klapy · {3} podwozie · {4} widok · D-pad L/P zoom · X 3 s: opuść samolot · B dwa razy: wyjdź",
+  "pad.exit": "Naciśnij ponownie B, aby wyjść",
+  "pad.pointer": "Kursor rozmieszczenia",
+  "pad.bailout": "Opuść samolot · Przytrzymaj X",
+  "pad.descent": "LS ruch · RS rozglądanie · {0} widok"
 }

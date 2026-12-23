@@ -37,7 +37,7 @@ namespace RunwaySkylines {
         }
     }
     public class Setting {
-        public const string TabGeneral="General", GroupKeys="Keys", GroupAudio="Audio";
+        public const string TabGeneral="General", TabKeyboard="Keyboard", TabController="Controller", GroupKeys="Keys", GroupPad="Pad", GroupAudio="Audio";
         public string GetSettingsLocaleID() => "OPTIONS.PAGE";
         public string GetOptionTabLocaleID(string s) => "OPTIONS.TAB."+s;
         public string GetOptionGroupLocaleID(string s) => "OPTIONS.GROUP."+s;
@@ -59,6 +59,13 @@ namespace RunwaySkylines {
         public const string ActionFlaps = "RunwaySkylines.Flaps"; public object FlapsKey;
         public const string ActionGear = "RunwaySkylines.Gear"; public object GearKey;
         public const string ActionView = "RunwaySkylines.View"; public object ViewKey;
+        public const string ActionPadPowerUp = "RunwaySkylines.PadPowerUp"; public object PadPowerUpKey;
+        public const string ActionPadPowerDown = "RunwaySkylines.PadPowerDown"; public object PadPowerDownKey;
+        public const string ActionPadYawLeft = "RunwaySkylines.PadYawLeft"; public object PadYawLeftKey;
+        public const string ActionPadYawRight = "RunwaySkylines.PadYawRight"; public object PadYawRightKey;
+        public const string ActionPadFlaps = "RunwaySkylines.PadFlaps"; public object PadFlapsKey;
+        public const string ActionPadGear = "RunwaySkylines.PadGear"; public object PadGearKey;
+        public const string ActionPadView = "RunwaySkylines.PadView"; public object PadViewKey;
     }
     internal static class Test {
         static int checks;
@@ -71,10 +78,16 @@ namespace RunwaySkylines {
             var d = Game.SceneFlow.GameManager.instance.localizationManager.Registered;
             Check(d.Count==13, "locale count: "+d.Count);
             foreach (var (locale, texts) in d) {
-                Check(texts.Count==58, locale + " key count " + texts.Count);
+                Check(texts.Count==89, locale + " key count " + texts.Count);
                 Check(texts["OPTIONS.PAGE"]=="Runway Skylines", locale+" brand");
                 Check(texts["BINDING.KEY.RunwaySkylines.PowerUp"]==texts["OPTIONS.LABEL.PowerUpKey"], locale+" label");
                 Check(texts["BINDING.HINT.RunwaySkylines.PowerUp"]==texts["OPTIONS.LABEL.PowerUpKey"], locale+" hint");
+                Check(texts["OPTIONS.TAB.Keyboard"] != texts["OPTIONS.TAB.Controller"], locale+" distinct controller tab");
+                foreach (var action in new[] {"PowerUp","PowerDown","YawLeft","YawRight","Flaps","Gear","View"}) {
+                    Check(texts["BINDING.KEY.RunwaySkylines.Pad"+action]==texts["OPTIONS.LABEL.Pad"+action+"Key"], locale+" pad label "+action);
+                    Check(texts["BINDING.HINT.RunwaySkylines.Pad"+action]==texts["OPTIONS.LABEL.Pad"+action+"Key"], locale+" pad hint "+action);
+                }
+
                 Check(texts["RunwaySkylines.fixture.fallback"]=="English only", locale+" per-key fallback");
                 Check(texts["RunwaySkylines.fixture.blank"]=="English blank fallback", locale+" blank fallback");
             }

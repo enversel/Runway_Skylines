@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "Narration and warning volume (%)",
   "settings.NarrationVolumePercent.desc": "Adjust altitude callouts and spoken warnings separately from flight effects.",
   "settings.ResetControls.label": "Reset flight controls",
-  "settings.ResetControls.desc": "Restore the original keyboard controls.",
+  "settings.ResetControls.desc": "Restore the original keyboard and controller bindings.",
   "settings.PowerUpKey.label": "Increase power",
   "settings.PowerDownKey.label": "Decrease power",
   "settings.PitchDownKey.label": "Pitch down",
@@ -19,5 +19,16 @@
   "settings.FlapsKey.label": "Toggle flaps",
   "settings.GearKey.label": "Toggle landing gear",
   "settings.ViewKey.label": "Change camera view",
-  "settings.remap.desc": "Remap this control. Escape always exits; mouse and wheel controls stay fixed."
+  "settings.remap.desc": "Remap this control. Escape always exits; mouse and wheel controls stay fixed.",
+  "settings.tab.Keyboard": "Keyboard",
+  "settings.tab.Controller": "Controller",
+  "settings.group.Pad": "Controller assignments",
+  "settings.padRemap.desc": "Choose RT, LT, LB, RB, D-pad up/down or Y. Other buttons and sticks are reserved; invalid assignments stay inactive.",
+  "settings.PadPowerUpKey.label": "Increase power",
+  "settings.PadPowerDownKey.label": "Decrease power",
+  "settings.PadYawLeftKey.label": "Yaw left / Placement left",
+  "settings.PadYawRightKey.label": "Yaw right / Placement right",
+  "settings.PadFlapsKey.label": "Toggle flaps",
+  "settings.PadGearKey.label": "Toggle landing gear",
+  "settings.PadViewKey.label": "Change camera view"
 }

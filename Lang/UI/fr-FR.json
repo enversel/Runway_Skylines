@@ -32,5 +32,12 @@
   "bailout.viewFirst": "1re personne",
   "bailout.viewThird": "3e personne",
   "bailout.controls": "WASD Déplacement · P Vue",
-  "bailout.autoReturn": "Retour automatique à l’atterrissage"
+  "bailout.autoReturn": "Retour automatique à l’atterrissage",
+  "pad.placement": "LS : déplacer · {0} : pivoter · {1} : zoom · A : confirmer",
+  "pad.takeoff": "A : commencer le vol · X : repositionner. Augmentez la puissance avec {0} et tirez LS vers vous pour cabrer.",
+  "pad.flight": "LS tangage/roulis · {0} lacet · {1} puissance · RS regarder · {2} volets · {3} train · {4} vue · Croix G/D zoom · X 3 s : sauter · B 2 fois : quitter",
+  "pad.exit": "Appuyez à nouveau sur B pour quitter",
+  "pad.pointer": "Curseur de placement",
+  "pad.bailout": "Quitter l’avion · Maintenez X",
+  "pad.descent": "LS déplacement · RS regarder · {0} vue"
 }

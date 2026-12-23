@@ -4,7 +4,7 @@ import { FloatingButton } from "cs2/ui";
 import {
   aimX$, aimY$, noseX$, noseY$, BailPhase, bailPhase$, closeMenu, instruments$, menuOpen$, notice$, place, reposition,
   cityUI$, hints$, feet$, exitPending$, bank$, toggleCityUI, toggleHints, useFeetUnit, useMeterUnit,
-  Stage, stage$, startFlight, toggleMenu, tracers$, flightHint$, rotationKeys$, takeoffHint$
+  Stage, stage$, startFlight, toggleMenu, tracers$, flightHint$, rotationKeys$, takeoffHint$, gamepadActive$, padX$, padY$, padHint$
 } from "./bindings";
 import { BailoutHud } from "./bailout";
 import { toolbarIcon } from "./toolbar-icon";
@@ -136,12 +136,15 @@ export function RunwayMenu() {
   const seated = useValue(bailPhase$) === BailPhase.Seated;
   const cityUI = useValue(cityUI$), hints = useValue(hints$), feet = useValue(feet$);
   const bank = useValue(bank$), exitPending = useValue(exitPending$);
-  const exitPrompt = exitPending && <div className={styles.exitPrompt}>{t("hint.exit")}</div>;
+  const controller = useValue(gamepadActive$);
+  const padArgs = hintArgs(useValue(padHint$), ["LB/RB","RT/LT","D↑","D↓","Y","RT"]);
+  const px = useValue(padX$), py = useValue(padY$);
+  const exitPrompt = exitPending && <div className={styles.exitPrompt}>{t(controller ? "pad.exit" : "hint.exit")}</div>;
   const tracers = useValue(tracers$);
   const flightHint = useValue(flightHint$), rotationKeys = useValue(rotationKeys$), takeoffHint = useValue(takeoffHint$);
-  const controls = t("hint.flight", ...hintArgs(flightHint, ["W/S", "T/G", "Q/E", "A/D", "F", "L", "P"]));
+  const controls = controller ? t("pad.flight", ...padArgs.slice(0, 5)) : t("hint.flight", ...hintArgs(flightHint, ["W/S", "T/G", "Q/E", "A/D", "F", "L", "P"]));
   const takeoffArgs = hintArgs(takeoffHint, ["W", "T", "S"]);
-  const takeoff = t("takeoff.instructions", ...takeoffArgs);
+  const takeoff = controller ? t("pad.takeoff", padArgs[5]) : t("takeoff.instructions", ...takeoffArgs);
   const noticeText = notice === "notice.landingFailed" ? t("notice.landingFailed")
     : notice === "notice.flightError" ? t("notice.flightError") : "";
   const placementText = placementReadout(instruments, t);
@@ -177,6 +180,8 @@ export function RunwayMenu() {
         if (e.button === 0) place();
       }} />}
       {exitPrompt}
+      {stage === Stage.Preview && controller && px >= 0 && py >= 0 &&
+        <div className={styles.padPointer} aria-label={t("pad.pointer")} style={{ left: (px * 100) + "%", top: (py * 100) + "%" }}>+</div>}
       <section className={styles.panel} aria-label="Runway Skylines">
         <header className={styles.header}>
           <div>
@@ -188,7 +193,7 @@ export function RunwayMenu() {
         {noticeText && <div className={styles.notice}>{panelLines(noticeText)}</div>}
         {stage === Stage.Preview && <div className={styles.card}>
           <div className={styles.cardTitle}>{t("placement.title")}</div>
-          <p className={styles.intro}>{panelLines(t("placement.instructions", rotationKeys, 45, 2.5), 16, [rotationKeys])}</p>
+          <p className={styles.intro}>{panelLines(controller ? t("pad.placement", padArgs[0], padArgs[1]) : t("placement.instructions", rotationKeys, 45, 2.5), 16, controller ? padArgs : [rotationKeys])}</p>
           <div className={styles.badge}>{panelLines(t("placement.badge", 450), 23)}</div>
         </div>}
         {stage === Stage.Placed && <div className={styles.card}>

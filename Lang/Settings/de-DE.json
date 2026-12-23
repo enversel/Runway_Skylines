@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "Lautstärke der Ansagen und Warnungen (%)",
   "settings.NarrationVolumePercent.desc": "Lautstärke der Höhenansagen und Sprachwarnungen unabhängig von den Fluggeräuschen einstellen.",
   "settings.ResetControls.label": "Flugsteuerung zurücksetzen",
-  "settings.ResetControls.desc": "Standard-Tastenbelegung der Flugsteuerung wiederherstellen.",
+  "settings.ResetControls.desc": "Standardbelegung für Tastatur und Controller wiederherstellen.",
   "settings.PowerUpKey.label": "Motorleistung erhöhen",
   "settings.PowerDownKey.label": "Motorleistung verringern",
   "settings.PitchDownKey.label": "Nase senken",
@@ -19,5 +19,16 @@
   "settings.FlapsKey.label": "Landeklappen umschalten",
   "settings.GearKey.label": "Fahrwerk ein-/ausfahren",
   "settings.ViewKey.label": "Kameraperspektive wechseln",
-  "settings.remap.desc": "Tastenbelegung ändern. Esc zum Beenden sowie Maus- und Mausradsteuerung sind fest vorgegeben."
+  "settings.remap.desc": "Tastenbelegung ändern. Esc zum Beenden sowie Maus- und Mausradsteuerung sind fest vorgegeben.",
+  "settings.tab.Keyboard": "Tastatur",
+  "settings.tab.Controller": "Controller",
+  "settings.group.Pad": "Controller-Belegung",
+  "settings.padRemap.desc": "RT, LT, LB, RB, Steuerkreuz oben/unten oder Y zuweisen. Andere Tasten und Sticks sind fest belegt; ungültige Zuweisungen bleiben inaktiv.",
+  "settings.PadPowerUpKey.label": "Motorleistung erhöhen",
+  "settings.PadPowerDownKey.label": "Motorleistung verringern",
+  "settings.PadYawLeftKey.label": "Nach links gieren / Platzierung links drehen",
+  "settings.PadYawRightKey.label": "Nach rechts gieren / Platzierung rechts drehen",
+  "settings.PadFlapsKey.label": "Landeklappen umschalten",
+  "settings.PadGearKey.label": "Fahrwerk ein-/ausfahren",
+  "settings.PadViewKey.label": "Kameraperspektive wechseln"
 }

@@ -15,7 +15,7 @@ Runway Skylines는 Cities: Skylines II에서 항공기를 직접 조종할 수 �
 
 - **Spitfire Mk Ia 자유비행**: 고해상도 기체와 텍스처, 투명한 콕핏, 애니메이션이 적용된 착륙장치·플랩·조종면·프로펠러.
 - **직접 이착륙**: 지면, 도로, 교량 및 고가도로에 기체를 배치하고 활주·이륙·착륙.
-- **직관적인 조작**: 마우스 방향 지정과 키보드 조종, 1·3인칭 시점, 3인칭 줌 및 자유 시점.
+- **직관적인 조작**: 마우스 방향 지정과 키보드 조종, 1·3인칭 시점, 3인칭 줌 및 자유 시점. 표준 PC 게임패드 입력 및 별도 컨트롤러 탭 지원(실기기 검증 예정).
 - **비행 HUD 및 사운드**: 출력·속도·고도 표시, 엔진음과 바람 소리, 영어 고도 콜아웃 및 비행 경고음.
 - **비상탈출**: J를 3초간 유지해 자유낙하 및 낙하산 자동 전개, 낙하 중 시점 전환과 이동, 착지 시 해당 지점에서 도시 관리 화면으로 자동 복귀.
 - **사용자 설정**: 키 재할당, 비행 효과음과 나레이션 음량 각각 조절, HUD 고도 단위(m/ft), 기본 도시 UI 및 조작 안내 표시 선택.
@@ -26,7 +26,7 @@ Runway Skylines는 Cities: Skylines II에서 항공기를 직접 조종할 수 �
 ### 추후 개발 예정 기능
 
 - 추가 기체 (Messerschmitt Bf 109 E-4 등).
-- PC 게임패드 지원 및 기체별 LOD 최적화.
+- 추가 컨트롤러 호환성 검증 및 기체별 LOD 최적화.
 - 착륙 목표 지정, 선택형 랜드마크 코스·비행 도전 및 개인 기록.
 - 별도의 CPU 상대 아케이드 게임 모드 검토.
 - 기체 및 환경 표현 개선, 성능과 모드 호환성 개선.
@@ -57,7 +57,7 @@ Aircraft, pilot and parachute models and audio are bundled with the mod. No sepa
 
 - **Spitfire Mk Ia free flight**: High-detail aircraft and textures, transparent canopy, animated landing gear, flaps, control surfaces and propeller.
 - **Takeoff and landing**: Place, taxi, take off and land on terrain, roads, bridges and elevated roads.
-- **Intuitive controls**: Mouse-directed flight and keyboard inputs, first- and third-person views, third-person zoom and free look.
+- **Intuitive controls**: Mouse-directed flight and keyboard inputs, first- and third-person views, third-person zoom and free look. Standard PC gamepad input and separate controller settings (physical-device verification pending).
 - **Flight HUD and sound**: Power, speed and altitude indicators, engine and wind sounds, English altitude callouts and flight warnings.
 - **Emergency bailout**: Hold J for three seconds to bail out. Freefall, deploy a parachute automatically, switch views and move during descent, then return to city management at the landing location.
 - **Customization**: Remappable keys, separate flight and narration volume controls, HUD altitude units (m/ft), optional city UI and control hints.
@@ -68,7 +68,7 @@ This is an arcade flight experience for exploring your city. Building and vehicl
 ### Planned development
 
 - Additional aircraft (including the Messerschmitt Bf 109 E-4).
-- PC gamepad support and aircraft LOD optimization.
+- Additional controller compatibility testing and aircraft LOD optimization.
 - Destination selection, optional landmark courses, flight challenges and personal records.
 - Explore a separate CPU-opponent arcade game mode.
 - Improve aircraft and environment presentation, performance and mod compatibility.
@@ -84,4 +84,4 @@ Source links, licenses and editing details: [Audio Credits](https://github.com/e
 
 ---
 
-[Build & Test](https://github.com/enversel/Runway_Skylines/blob/main/BUILD.md) · [Development Notes](https://github.com/enversel/Runway_Skylines/blob/main/docs/DEVELOPMENT.md) · [Roadmap](https://github.com/enversel/Runway_Skylines/blob/main/PLAN.md) · [Localization](https://github.com/enversel/Runway_Skylines/blob/main/docs/LOCALIZATION.md)
+[Build & Test](https://github.com/enversel/Runway_Skylines/blob/main/BUILD.md) · [Development Notes](https://github.com/enversel/Runway_Skylines/blob/main/docs/DEVELOPMENT.md) · [Roadmap](https://github.com/enversel/Runway_Skylines/blob/main/PLAN.md) · [Localization](https://github.com/enversel/Runway_Skylines/blob/main/docs/LOCALIZATION.md) · [Controller Controls](https://github.com/enversel/Runway_Skylines/blob/main/docs/CONTROLLER.md)

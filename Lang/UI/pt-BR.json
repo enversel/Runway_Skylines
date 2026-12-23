@@ -32,5 +32,12 @@
   "bailout.viewFirst": "1ª pessoa",
   "bailout.viewThird": "3ª pessoa",
   "bailout.controls": "WASD Mover · P Visão",
-  "bailout.autoReturn": "Retorno automático ao pousar"
+  "bailout.autoReturn": "Retorno automático ao pousar",
+  "pad.placement": "LS: mover · {0}: girar · {1}: zoom · A: confirmar",
+  "pad.takeoff": "A: iniciar voo · X: reposicionar. Aumente a potência com {0}; puxe LS para trás para erguer o nariz.",
+  "pad.flight": "LS arfagem/rolagem · {0} guinada · {1} potência · RS olhar · {2} flapes · {3} trem · {4} visão · direcional E/D zoom · X 3 s: abandonar · B 2 vezes: sair",
+  "pad.exit": "Pressione B novamente para sair",
+  "pad.pointer": "Cursor de posicionamento",
+  "pad.bailout": "Abandonar a aeronave · Segure X",
+  "pad.descent": "LS mover · RS olhar · {0} visão"
 }

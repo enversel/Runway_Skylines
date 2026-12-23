@@ -32,5 +32,12 @@
   "bailout.viewFirst": "1인칭",
   "bailout.viewThird": "3인칭",
   "bailout.controls": "WASD 이동 · P 시점",
-  "bailout.autoReturn": "착지 시 자동 복귀"
+  "bailout.autoReturn": "착지 시 자동 복귀",
+  "pad.placement": "왼쪽 스틱 위치 · {0} 회전 · {1} 줌 · A 확정",
+  "pad.takeoff": "A로 비행 시작 · X로 재배치. {0}로 출력 증가, 왼쪽 스틱을 뒤로 당겨 기수를 올리세요.",
+  "pad.flight": "LS 피치/롤 · {0} 요 · {1} 출력 · RS 둘러보기 · {2} 플랩 · {3} 기어 · {4} 시점 · 방향키 좌우 줌 · X 3초 탈출 · B 두 번 종료",
+  "pad.exit": "종료하려면 B를 한 번 더 누르세요",
+  "pad.pointer": "배치 커서",
+  "pad.bailout": "기체 탈출 · X 계속 누르기",
+  "pad.descent": "LS 이동 · RS 시야 · {0} 시점"
 }

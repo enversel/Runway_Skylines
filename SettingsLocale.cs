@@ -108,7 +108,10 @@ namespace RunwaySkylines
             var entries = new Dictionary<string, string> {
                 [_setting.GetSettingsLocaleID()] = "Runway Skylines",
                 [_setting.GetOptionTabLocaleID(Setting.TabGeneral)] = L("settings.tab.General"),
+                [_setting.GetOptionTabLocaleID(Setting.TabKeyboard)] = L("settings.tab.Keyboard"),
+                [_setting.GetOptionTabLocaleID(Setting.TabController)] = L("settings.tab.Controller"),
                 [_setting.GetOptionGroupLocaleID(Setting.GroupKeys)] = L("settings.group.Keys"),
+                [_setting.GetOptionGroupLocaleID(Setting.GroupPad)] = L("settings.group.Pad"),
                 [_setting.GetOptionGroupLocaleID(Setting.GroupAudio)] = L("settings.group.Audio"),
                 [_setting.GetBindingMapLocaleID()] = "Runway Skylines",
             };
@@ -126,6 +129,13 @@ namespace RunwaySkylines
             Add(entries, nameof(Setting.FlapsKey), Setting.ActionFlaps);
             Add(entries, nameof(Setting.GearKey), Setting.ActionGear);
             Add(entries, nameof(Setting.ViewKey), Setting.ActionView);
+            AddPad(entries, nameof(Setting.PadPowerUpKey), Setting.ActionPadPowerUp);
+            AddPad(entries, nameof(Setting.PadPowerDownKey), Setting.ActionPadPowerDown);
+            AddPad(entries, nameof(Setting.PadYawLeftKey), Setting.ActionPadYawLeft);
+            AddPad(entries, nameof(Setting.PadYawRightKey), Setting.ActionPadYawRight);
+            AddPad(entries, nameof(Setting.PadFlapsKey), Setting.ActionPadFlaps);
+            AddPad(entries, nameof(Setting.PadGearKey), Setting.ActionPadGear);
+            AddPad(entries, nameof(Setting.PadViewKey), Setting.ActionPadView);
             return entries;
         }
 
@@ -140,6 +150,15 @@ namespace RunwaySkylines
             var label = L("settings." + property + ".label");
             entries[_setting.GetOptionLabelLocaleID(property)] = label;
             entries[_setting.GetOptionDescLocaleID(property)] = L("settings.remap.desc");
+            entries[_setting.GetBindingKeyLocaleID(action)] = label;
+            entries[_setting.GetBindingKeyHintLocaleID(action)] = label;
+        }
+
+        private void AddPad(Dictionary<string, string> entries, string property, string action)
+        {
+            var label = L("settings." + property + ".label");
+            entries[_setting.GetOptionLabelLocaleID(property)] = label;
+            entries[_setting.GetOptionDescLocaleID(property)] = L("settings.padRemap.desc");
             entries[_setting.GetBindingKeyLocaleID(action)] = label;
             entries[_setting.GetBindingKeyHintLocaleID(action)] = label;
         }

@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "语音播报和警报音量 (%)",
   "settings.NarrationVolumePercent.desc": "独立于飞行音效调节高度播报和语音警告的音量。",
   "settings.ResetControls.label": "重置飞行操控",
-  "settings.ResetControls.desc": "恢复默认飞行按键设置。",
+  "settings.ResetControls.desc": "恢复默认键盘和控制器按键设置。",
   "settings.PowerUpKey.label": "增大功率",
   "settings.PowerDownKey.label": "减小功率",
   "settings.PitchDownKey.label": "压低机头",
@@ -19,5 +19,16 @@
   "settings.FlapsKey.label": "切换襟翼",
   "settings.GearKey.label": "收放起落架",
   "settings.ViewKey.label": "切换视角",
-  "settings.remap.desc": "更改此操作的按键。Esc 退出、鼠标和滚轮操作保持不变。"
+  "settings.remap.desc": "更改此操作的按键。Esc 退出、鼠标和滚轮操作保持不变。",
+  "settings.tab.Keyboard": "键盘",
+  "settings.tab.Controller": "控制器",
+  "settings.group.Pad": "控制器按键设置",
+  "settings.padRemap.desc": "请选择 RT、LT、LB、RB、方向键上/下或 Y。其他按键和摇杆为固定操作；无效的按键设置不会生效。",
+  "settings.PadPowerUpKey.label": "增大功率",
+  "settings.PadPowerDownKey.label": "减小功率",
+  "settings.PadYawLeftKey.label": "向左偏航 / 放置时左转",
+  "settings.PadYawRightKey.label": "向右偏航 / 放置时右转",
+  "settings.PadFlapsKey.label": "切换襟翼",
+  "settings.PadGearKey.label": "收放起落架",
+  "settings.PadViewKey.label": "切换视角"
 }

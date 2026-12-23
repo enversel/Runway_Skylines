@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "Volume des annonces et alertes (%)",
   "settings.NarrationVolumePercent.desc": "Règle le volume des annonces de hauteur et des alertes vocales indépendamment des effets de vol.",
   "settings.ResetControls.label": "Réinitialiser les commandes de vol",
-  "settings.ResetControls.desc": "Rétablit les raccourcis clavier par défaut.",
+  "settings.ResetControls.desc": "Rétablit les commandes par défaut du clavier et de la manette.",
   "settings.PowerUpKey.label": "Augmenter la puissance",
   "settings.PowerDownKey.label": "Réduire la puissance",
   "settings.PitchDownKey.label": "Piquer",
@@ -19,5 +19,16 @@
   "settings.FlapsKey.label": "Basculer les volets",
   "settings.GearKey.label": "Rentrer/sortir le train d’atterrissage",
   "settings.ViewKey.label": "Changer de vue",
-  "settings.remap.desc": "Modifie la touche de cette commande. Échap pour quitter, la souris et sa molette restent fixes."
+  "settings.remap.desc": "Modifie la touche de cette commande. Échap pour quitter, la souris et sa molette restent fixes.",
+  "settings.tab.Keyboard": "Clavier",
+  "settings.tab.Controller": "Manette",
+  "settings.group.Pad": "Commandes de la manette",
+  "settings.padRemap.desc": "Choisissez RT, LT, LB, RB, croix directionnelle haut/bas ou Y. Les autres boutons et sticks sont réservés ; les attributions non valides sont inactives.",
+  "settings.PadPowerUpKey.label": "Augmenter la puissance",
+  "settings.PadPowerDownKey.label": "Réduire la puissance",
+  "settings.PadYawLeftKey.label": "Lacet à gauche / Rotation à gauche au placement",
+  "settings.PadYawRightKey.label": "Lacet à droite / Rotation à droite au placement",
+  "settings.PadFlapsKey.label": "Basculer les volets",
+  "settings.PadGearKey.label": "Rentrer/sortir le train d’atterrissage",
+  "settings.PadViewKey.label": "Changer de vue"
 }

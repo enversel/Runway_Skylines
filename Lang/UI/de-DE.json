@@ -32,5 +32,12 @@
   "bailout.viewFirst": "Ich-Perspektive",
   "bailout.viewThird": "Außenansicht",
   "bailout.controls": "WASD Bewegen · P Ansicht",
-  "bailout.autoReturn": "Automatische Rückkehr bei Landung"
+  "bailout.autoReturn": "Automatische Rückkehr bei Landung",
+  "pad.placement": "LS: Position · {0}: Drehen · {1}: Zoom · A: Bestätigen",
+  "pad.takeoff": "A: Flug starten · X: neu platzieren. Mit {0} Leistung erhöhen, LS zurückziehen, um die Nase zu heben.",
+  "pad.flight": "LS Nicken/Rollen · {0} Gieren · {1} Leistung · RS Umsehen · {2} Klappen · {3} Fahrwerk · {4} Ansicht · Steuerkreuz L/R Zoom · X 3 s halten: Absprung · 2× B: Beenden",
+  "pad.exit": "Drücke erneut B zum Beenden",
+  "pad.pointer": "Platzierungscursor",
+  "pad.bailout": "Absprung · X weiter halten",
+  "pad.descent": "LS Bewegen · RS Umsehen · {0} Ansicht"
 }

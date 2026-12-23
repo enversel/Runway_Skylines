@@ -32,5 +32,12 @@
   "bailout.viewFirst": "1.ª persona",
   "bailout.viewThird": "3.ª persona",
   "bailout.controls": "WASD Moverse · P Vista",
-  "bailout.autoReturn": "Regreso automático al aterrizar"
+  "bailout.autoReturn": "Regreso automático al aterrizar",
+  "pad.placement": "LS: mover · {0}: girar · {1}: zoom · A: confirmar",
+  "pad.takeoff": "A: iniciar vuelo · X: recolocar. Aumenta la potencia con {0}; tira de LS hacia atrás para elevar el morro.",
+  "pad.flight": "LS cabeceo/alabeo · {0} guiñada · {1} potencia · RS mirar · {2} flaps · {3} tren · {4} vista · cruceta izq./der. zoom · X 3 s: abandonar · B dos veces: salir",
+  "pad.exit": "Pulsa B otra vez para salir",
+  "pad.pointer": "Cursor de colocación",
+  "pad.bailout": "Abandonar el avión · Mantén X",
+  "pad.descent": "LS mover · RS mirar · {0} vista"
 }

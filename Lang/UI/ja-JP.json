@@ -32,5 +32,12 @@
   "bailout.viewFirst": "一人称",
   "bailout.viewThird": "三人称",
   "bailout.controls": "WASD 移動 · P 視点",
-  "bailout.autoReturn": "着地後に自動で復帰"
+  "bailout.autoReturn": "着地後に自動で復帰",
+  "pad.placement": "LSで移動 · {0}で回転 · {1}でズーム · Aで確定",
+  "pad.takeoff": "Aで飛行開始、Xで再配置。{0}で出力を上げ、LSを手前に倒して機首を上げます。",
+  "pad.flight": "LSピッチ/ロール · {0}ヨー · {1}出力 · RS見回し · {2}フラップ · {3}脚 · {4}視点 · 十字キー左右ズーム · Xを3秒保持で脱出 · Bを2回で終了",
+  "pad.exit": "Bをもう一度押して終了",
+  "pad.pointer": "配置カーソル",
+  "pad.bailout": "機体脱出 · Xを押し続ける",
+  "pad.descent": "LS移動 · RS見回し · {0}視点"
 }

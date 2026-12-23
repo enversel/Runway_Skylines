@@ -215,7 +215,7 @@ test("all ten UI catalogs match keys and placeholders", () => {
   const fallback = catalogs["en-US"];
   const expectedKeys = Object.keys(fallback).sort();
   const placeholders = str => [...str.matchAll(/\{(\d+)\}/g)].map(m=>m[1]).sort();
-  assert.equal(expectedKeys.length, 34);
+  assert.equal(expectedKeys.length, 41);
   for (const language of locales) {
     const catalog = catalogs[language];
     assert.deepEqual(Object.keys(catalog).sort(), expectedKeys, language);
@@ -312,6 +312,28 @@ test("compiled UI follows each active game locale and preserves remapped keys/AS
     assert.ok(textExists(bailHud(), "328 ft"));
     values.BailPhase = 3;
     assert.ok(textExists(bailHud(), catalog["bailout.landed"]));
+    Object.assign(values, { GamepadActive: true, Stage: 1, MenuOpen: true, BailPhase: 0, BailProgress: 0,
+      PadX: .5, PadY: .25, PadHint: "L1/R1\nR2/L2\nD↑\nD↓\nTriangle\nR2" });
+    const padPreview = Menu();
+    const padPointer = find(padPreview, n => n.props["aria-label"] === catalog["pad.pointer"]);
+    assert.equal(padPointer.props.style.left, "50%");
+    assert.equal(padPointer.props.style.top, "25%");
+    assert.ok(textExists(padPreview, "L1/R1"));
+    noPlaceholders(padPreview);
+    values.Stage = 2;
+    assert.ok(textExists(Menu(), "R2"));
+    noPlaceholders(Menu());
+    Object.assign(values, { Stage: 3, MenuOpen: false, ExitPending: true });
+    assert.ok(textExists(Menu(), catalog["pad.exit"]));
+    assert.ok(textExists(Menu(), "R2/L2"));
+    assert.ok(textExists(Menu(), "Triangle"));
+    noPlaceholders(Menu());
+    values.BailProgress = .5;
+    assert.ok(textExists(bailHud(), catalog["pad.bailout"]));
+    Object.assign(values, { BailPhase: 1, BailProgress: 0 });
+    assert.ok(textExists(bailHud(), "Triangle"));
+    noPlaceholders(bailHud());
+    Object.assign(values, { GamepadActive: false, BailPhase: 0, PadX: -1, PadY: -1 });
   }
   // Explicit missing translation, even for a supported language, falls back to English.
   locale = "ko-KR";

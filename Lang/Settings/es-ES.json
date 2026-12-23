@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "Volumen de avisos de voz y alertas (%)",
   "settings.NarrationVolumePercent.desc": "Ajusta el volumen de los avisos de altura y las alertas de voz por separado de los efectos de vuelo.",
   "settings.ResetControls.label": "Restablecer controles de vuelo",
-  "settings.ResetControls.desc": "Restaura la asignación de teclas original.",
+  "settings.ResetControls.desc": "Restaura la asignación original de teclado y mando.",
   "settings.PowerUpKey.label": "Aumentar potencia",
   "settings.PowerDownKey.label": "Reducir potencia",
   "settings.PitchDownKey.label": "Bajar el morro",
@@ -19,5 +19,16 @@
   "settings.FlapsKey.label": "Alternar flaps",
   "settings.GearKey.label": "Alternar tren de aterrizaje",
   "settings.ViewKey.label": "Cambiar vista de cámara",
-  "settings.remap.desc": "Cambia la tecla de este control. Esc para salir, el ratón y la rueda conservan sus funciones."
+  "settings.remap.desc": "Cambia la tecla de este control. Esc para salir, el ratón y la rueda conservan sus funciones.",
+  "settings.tab.Keyboard": "Teclado",
+  "settings.tab.Controller": "Mando",
+  "settings.group.Pad": "Asignación del mando",
+  "settings.padRemap.desc": "Elige RT, LT, LB, RB, cruceta arriba/abajo o Y. Los demás botones y palancas están reservados; las asignaciones no válidas quedan inactivas.",
+  "settings.PadPowerUpKey.label": "Aumentar potencia",
+  "settings.PadPowerDownKey.label": "Reducir potencia",
+  "settings.PadYawLeftKey.label": "Guiñada a la izquierda / Girar posición a la izquierda",
+  "settings.PadYawRightKey.label": "Guiñada a la derecha / Girar posición a la derecha",
+  "settings.PadFlapsKey.label": "Alternar flaps",
+  "settings.PadGearKey.label": "Alternar tren de aterrizaje",
+  "settings.PadViewKey.label": "Cambiar vista de cámara"
 }

@@ -35,3 +35,8 @@ export const bailPhase$ = bindValue<BailPhase>(group, "BailPhase", BailPhase.Sea
 export const bailProgress$ = bindValue<number>(group, "BailProgress", 0);
 export const bailAltitude$ = bindValue<number>(group, "BailAltitude", 0);
 export const bailThirdPerson$ = bindValue<boolean>(group, "BailThirdPerson", true);
+
+export const gamepadActive$ = bindValue(group, "GamepadActive", false);
+export const padX$ = bindValue(group, "PadX", -1);
+export const padY$ = bindValue(group, "PadY", -1);
+export const padHint$ = bindValue(group, "PadHint", "LB/RB\nRT/LT\nD↑\nD↓\nY\nRT");

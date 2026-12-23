@@ -34,6 +34,18 @@ assert.deepEqual(sorted(remapProperties.map(m => m[1]+":"+m[2])),
   sorted(declaredBindings.map(m => m[2]+":"+m[1])),
   "native keybinding properties and action IDs must all be localized");
 for (const [, property] of remapProperties) labels.add(`settings.${property}.label`);
+const padProperties = [...native.matchAll(/AddPad\(entries, nameof\(Setting\.(\w+)\), Setting\.(\w+)\)/g)];
+const padBindings = [...setting.matchAll(/\[SettingsUIGamepadBinding\(BindingGamepad\.(\w+), (\w+)\)\]\s*public ProxyBinding (\w+)\s*\{/g)];
+assert.equal(padProperties.length, 7, "seven remappable controller buttons");
+assert.deepEqual(sorted(padProperties.map(m => m[1]+":"+m[2])),
+  sorted(padBindings.map(m => m[3]+":"+m[2])), "controller bindings and actions must be localized");
+assert.deepEqual(sorted(padBindings.map(m=>m[1])),
+  sorted(["RightTrigger","LeftTrigger","LeftShoulder","RightShoulder","DpadUp","DpadDown","North"]),
+  "controller defaults must not reuse fixed exit/bailout/accept controls");
+for (const [, property] of padProperties) labels.add(`settings.${property}.label`);
+assert.match(setting, /SettingsUITabOrder\(typeof\(Setting\), nameof\(GetTabOrder\)\)/);
+assert.match(setting, /Gamepad\.all\.Count > 0\s*\? new\[\] \{ TabController, TabKeyboard, TabGeneral \}\s*:\s*new\[\] \{ TabKeyboard, TabController, TabGeneral \}/);
+
 
 const load = locale => {
   const raw = read("Lang", "Settings", locale + ".json");

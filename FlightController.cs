@@ -41,6 +41,13 @@ namespace RunwaySkylines
         private readonly FocusLookInput _lookInput = new FocusLookInput();
         private readonly FocusLookInput _bailInput = new FocusLookInput();
         private readonly BailoutButtons _avatarButtons = new BailoutButtons();
+        private readonly GamepadControls _gamepadInput = new GamepadControls();
+        private readonly FocusLookInput _padBailInput = new FocusLookInput();
+        private System.Numerics.Vector2 _placementPointer = new System.Numerics.Vector2(.5f);
+        private bool _controllerPlacement;
+        public bool GamepadActive { get; private set; }
+        public float PlacementPointerX => _controllerPlacement ? _placementPointer.X : -1f;
+        public float PlacementPointerY => _controllerPlacement ? 1f - _placementPointer.Y : -1f;
         private bool _focusInterrupted, _reportedCityTextFocus;
         private Camera _cockpitCamera;
         private float _nearClip;
@@ -65,8 +72,8 @@ namespace RunwaySkylines
             _previous = cameras.activeCameraController;
             _view = cameras.cinematicCameraController;
             if (_previous == null || !ReferenceEquals(_previous, cameras.gamePlayController) || _view == null ||
-                cameras.activeCamera == null || Keyboard.current == null || Mouse.current == null)
-                throw new InvalidOperationException("Return to the city camera and connect a mouse and keyboard.");
+                cameras.activeCamera == null || ((Keyboard.current == null || Mouse.current == null) && Gamepad.current == null))
+                throw new InvalidOperationException("Return to the city camera and connect a mouse and keyboard or a gamepad.");
 
             _position = _view.position;
             _rotation = _view.rotation;
@@ -111,6 +118,8 @@ namespace RunwaySkylines
             _armed = false;
             _lookInput.Reset();
             _bailInput.Reset();
+            _padBailInput.Reset();
+            _gamepadInput.Reset();
             _avatarButtons.Reset();
             InputManager.instance.hideCursor = true;
             _cameras.activeCameraController = _view;
@@ -144,6 +153,15 @@ namespace RunwaySkylines
             camera.zoom = Mathf.Clamp(camera.zoom * ZoomFactor(wheel, 1.18f), range.min, range.max);
         }
 
+        private void ZoomPlacementAnalog(float axis, float seconds)
+        {
+            if (axis == 0 || seconds <= 0) return;
+            var camera = _cameras.gamePlayController;
+            if (camera == null) return;
+            var range = camera.zoomRange;
+            camera.zoom = Mathf.Clamp(camera.zoom * Mathf.Exp(-axis * seconds * 1.4f), range.min, range.max);
+        }
+
         private void OnApplicationFocusChanged(bool focused)
         {
             // Only set a flag in the event. Audio/camera operations stay in the
@@ -162,6 +180,8 @@ namespace RunwaySkylines
                 _armed = false;
                 _lookInput.Reset();
                 _bailInput.Reset();
+                _padBailInput.Reset();
+                _gamepadInput.Reset();
                 _avatarButtons.Reset();
                 Session?.Bailout.CancelHold();
                 _exit = new ExitGesture();
@@ -178,10 +198,37 @@ namespace RunwaySkylines
             _cockpitCamera = null;
         }
 
+        private PadFrame ReadGamepad(Gamepad pad)
+        {
+            if (pad == null || !pad.enabled)
+                return _gamepadInput.Sample(-1, default, default, 0, 0, PadButtons.None);
+            var l = pad.leftStick.ReadValue();
+            var r = pad.rightStick.ReadValue();
+            PadButtons buttons = PadButtons.None;
+            if (pad.buttonSouth.isPressed) buttons |= PadButtons.Accept;
+            if (pad.buttonEast.isPressed) buttons |= PadButtons.Back;
+            if (pad.buttonWest.isPressed) buttons |= PadButtons.West;
+            if (Setting.PadPressed(pad, FlightKey.View)) buttons |= PadButtons.View;
+            if (Setting.PadPressed(pad, FlightKey.YawLeft)) buttons |= PadButtons.ShoulderLeft;
+            if (Setting.PadPressed(pad, FlightKey.YawRight)) buttons |= PadButtons.ShoulderRight;
+            if (Setting.PadPressed(pad, FlightKey.Flaps)) buttons |= PadButtons.Flaps;
+            if (Setting.PadPressed(pad, FlightKey.Gear)) buttons |= PadButtons.Gear;
+            if (pad.dpad.right.isPressed) buttons |= PadButtons.ZoomIn;
+            if (pad.dpad.left.isPressed) buttons |= PadButtons.ZoomOut;
+            if (pad.rightStickButton.isPressed) buttons |= PadButtons.Look;
+            return _gamepadInput.Sample(pad.deviceId, new System.Numerics.Vector2(l.x, l.y),
+                new System.Numerics.Vector2(r.x, r.y), Setting.PadValue(pad, FlightKey.PowerDown),
+                Setting.PadValue(pad, FlightKey.PowerUp), buttons);
+        }
+
         public bool Update()
         {
             var kb = Keyboard.current;
+            if (kb != null && !kb.enabled) kb = null;
             var mouse = Mouse.current;
+            if (mouse != null && !mouse.enabled) mouse = null;
+            var gamepad = Gamepad.current;
+            if (gamepad != null && !gamepad.enabled) gamepad = null;
             if (!Active) return false;
             if (_frame == Time.frameCount) return true;
             _frame = Time.frameCount;
@@ -197,17 +244,11 @@ namespace RunwaySkylines
             // Unity disables or resets some input devices while unfocused, then
             // asynchronously synchronizes them on return. Do not sample them
             // until ready or force changes to the city's global input devices.
-            if (kb == null || !kb.enabled)
-                return Suspend("keyboard unavailable");
-            if (kb.escapeKey.wasPressedThisFrame)
+            if (gamepad == null && (kb == null || mouse == null))
             {
-                if (_exit.Press(clock)) return false;
-                _exitUntil = clock + 1;
-                ExitPending = true;
+                if (kb?.escapeKey.wasPressedThisFrame == true && _exit.Press(clock)) return false;
+                return Suspend("keyboard/mouse and gamepad unavailable");
             }
-
-            if (mouse == null || !mouse.enabled)
-                return Suspend("mouse unavailable");
             if (_cameras.activeCamera == null || InputManager.instance == null)
                 return Suspend("camera/input manager unavailable");
             var expected = _ownsCamera ? _view : _previous;
@@ -228,6 +269,8 @@ namespace RunwaySkylines
                 _armed = false;
                 _lookInput.Reset();
                 _bailInput.Reset();
+                _padBailInput.Reset();
+                _gamepadInput.Reset();
                 _avatarButtons.Reset();
                 Session?.Bailout.CancelHold();
             }
@@ -240,16 +283,46 @@ namespace RunwaySkylines
                     _calloutAudio.Suspend(false);
                 }
                 Suspended = false;
-                Mod.Log.Info($"Runway Skylines flight input resumed: stage={Setup.Stage}, keyboardEnabled={kb.enabled}, mouseEnabled={mouse.enabled}, cityTextFocus={InputManager.instance.hasInputFieldFocus}, lookKeyHeld={kb.cKey.isPressed}.");
+                Mod.Log.Info($"Runway Skylines flight input resumed: stage={Setup.Stage}, keyboardEnabled={kb != null}, mouseEnabled={mouse != null}, gamepad={gamepad != null}, cityTextFocus={InputManager.instance.hasInputFieldFocus}.");
+            }
+            var pad = ReadGamepad(gamepad);
+            float frameDt = resuming ? 0 : Mathf.Min(Time.unscaledDeltaTime, .1f);
+            var mouseDelta = mouse != null ? mouse.delta.ReadValue() : Vector2.zero;
+            float wheel = mouse != null ? mouse.scroll.ReadValue().y : 0;
+            bool keyboardActivity = kb?.anyKey.wasPressedThisFrame == true || mouseDelta.sqrMagnitude > 1 ||
+                wheel != 0 || mouse?.leftButton.wasPressedThisFrame == true || mouse?.rightButton.wasPressedThisFrame == true;
+            if (gamepad == null || keyboardActivity && !pad.HasInput) GamepadActive = false;
+            else if (pad.HasInput || kb == null || mouse == null) GamepadActive = true;
+            if (kb?.escapeKey.wasPressedThisFrame == true || pad.Pressed(PadButtons.Back))
+            {
+                if (_exit.Press(clock)) return false;
+                _exitUntil = clock + 1;
+                ExitPending = true;
             }
             _heights = _terrain.GetHeightData();
-            float wheel = mouse.scroll.ReadValue().y;
-            bool shift = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
+            bool shift = kb != null && (kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed);
             var im = InputManager.instance;
             bool canUsePlacementInput = im != null && !im.hasInputFieldFocus;
             if (Setup.Stage == Stage.Preview)
             {
-                var ray = _cameras.activeCamera.ScreenPointToRay(mouse.position.ReadValue());
+                float aspect = (float)Screen.width / Mathf.Max(1, Screen.height);
+                if (GamepadActive && canUsePlacementInput)
+                {
+                    if (!_controllerPlacement && mouse != null)
+                    {
+                        var point = mouse.position.ReadValue();
+                        _placementPointer = System.Numerics.Vector2.Clamp(
+                            new System.Numerics.Vector2(point.x / Mathf.Max(1, Screen.width), point.y / Mathf.Max(1, Screen.height)),
+                            new System.Numerics.Vector2(.02f), new System.Numerics.Vector2(.98f));
+                    }
+                    _controllerPlacement = true;
+                    _placementPointer = GamepadControls.MovePointer(_placementPointer, pad.Left, frameDt, aspect);
+                }
+                else _controllerPlacement = false;
+                var screenPoint = _controllerPlacement || mouse == null
+                    ? new Vector2(_placementPointer.X * Screen.width, _placementPointer.Y * Screen.height)
+                    : mouse.position.ReadValue();
+                var ray = _cameras.activeCamera.ScreenPointToRay(screenPoint);
                 var origin = ToNumerics(ray.origin);
                 var direction = ToNumerics(ray.direction);
                 var terrainHit = Takeoff.Pick(origin, direction, _height);
@@ -265,14 +338,15 @@ namespace RunwaySkylines
                 if (canUsePlacementInput)
                 {
                     double now = Time.realtimeSinceStartupAsDouble;
-                    if (PlacementRotation.RotateHeld(Setting.Pressed(kb, FlightKey.YawLeft, true), Setting.Pressed(kb, FlightKey.YawLeft), now, ref _nextLeftRepeat))
+                    if (PlacementRotation.RotateHeld(Setting.Pressed(kb, FlightKey.YawLeft, true) || pad.Pressed(PadButtons.ShoulderLeft), Setting.Pressed(kb, FlightKey.YawLeft) || pad.IsHeld(PadButtons.ShoulderLeft), now, ref _nextLeftRepeat))
                         turn -= PlacementRotation.CoarseRadians;
-                    if (PlacementRotation.RotateHeld(Setting.Pressed(kb, FlightKey.YawRight, true), Setting.Pressed(kb, FlightKey.YawRight), now, ref _nextRightRepeat))
+                    if (PlacementRotation.RotateHeld(Setting.Pressed(kb, FlightKey.YawRight, true) || pad.Pressed(PadButtons.ShoulderRight), Setting.Pressed(kb, FlightKey.YawRight) || pad.IsHeld(PadButtons.ShoulderRight), now, ref _nextRightRepeat))
                         turn += PlacementRotation.CoarseRadians;
                     // The placement map covers the viewport, so controlOverWorld is false
                     // even over terrain. Raw wheel input is ours during this stage.
                     if (shift) turn += PlacementRotation.WheelDelta(wheel);
                     else ZoomPlacement(wheel);
+                    if (pad.Power != 0) ZoomPlacementAnalog(pad.Power, frameDt);
                 }
                 else _nextLeftRepeat = _nextRightRepeat = 0;
                 Setup.Move(ground, turn);
@@ -283,17 +357,25 @@ namespace RunwaySkylines
                         (x, z) => _roadDecks.Surfaces.HeightBelow(x, z, point.Y + 1f, _height));
                 }
                 else _aircraft.HidePreview();
+                if (canUsePlacementInput && pad.Pressed(PadButtons.Accept)) Setup.Place();
                 return true;
             }
             if (Setup.Stage == Stage.Placed)
             {
                 _nextLeftRepeat = _nextRightRepeat = 0;
                 if (canUsePlacementInput && !shift) ZoomPlacement(wheel);
+                if (canUsePlacementInput)
+                {
+                    ZoomPlacementAnalog(pad.Power, frameDt);
+                    if (pad.Pressed(PadButtons.West)) Setup.Reposition();
+                    else if (pad.Pressed(PadButtons.Accept)) Launch();
+                }
                 return true;
             }
 
             // Ignore the click which launched the session and the cursor lock's first delta.
-            var delta = mouse.delta.ReadValue() / Mathf.Max(1, Screen.height);
+            var delta = mouseDelta / Mathf.Max(1, Screen.height);
+            var padLook = pad.LookDelta(frameDt);
             // Placement still defers to actual city text fields. In active flight,
             // we own the locked camera and the global gameplay-input barrier.
             // Cohtml may leave its city text-focus flag set after Alt+Tab; using
@@ -304,35 +386,41 @@ namespace RunwaySkylines
                 Mod.Log.Info("Runway Skylines flight input: city text focus ignored while the flight camera is owned.");
             }
             var flightKb = _ownsCamera && !resuming ? kb : null;
-            bool look = _lookInput.Sample(kb.cKey.isPressed,
-                !resuming && kb.cKey.wasPressedThisFrame);
+            bool look = _lookInput.Sample(kb?.cKey.isPressed == true,
+                !resuming && kb?.cKey.wasPressedThisFrame == true);
             // Require a fresh airborne press; a key held from taxi/parking cannot arm an exit.
-            if (Session.Plane.Grounded && !Session.Bailout.Active) _bailInput.Reset();
+            if (Session.Plane.Grounded && !Session.Bailout.Active)
+            {
+                _bailInput.Reset();
+                _padBailInput.Reset();
+            }
+            bool padBail = !Session.Plane.Grounded && _padBailInput.Sample(pad.IsHeld(PadButtons.West), pad.Pressed(PadButtons.West));
+            bool keyboardBail = !Session.Plane.Grounded && _bailInput.Sample(kb?.jKey.isPressed == true, !resuming && kb?.jKey.wasPressedThisFrame == true);
             var input = new PilotInput {
                 Aspect = (float)Screen.width / Mathf.Max(1, Screen.height),
-                Mouse = _armed ? new System.Numerics.Vector2(delta.x, delta.y) : default,
-                Pitch = Axis(Setting.Pressed(flightKb, FlightKey.PitchDown), Setting.Pressed(flightKb, FlightKey.PitchUp)),
-                Yaw = Axis(Setting.Pressed(flightKb, FlightKey.YawLeft), Setting.Pressed(flightKb, FlightKey.YawRight)),
-                Roll = Axis(Setting.Pressed(flightKb, FlightKey.RollLeft), Setting.Pressed(flightKb, FlightKey.RollRight)),
-                Power = Axis(Setting.Pressed(flightKb, FlightKey.PowerDown), Setting.Pressed(flightKb, FlightKey.PowerUp)),
-                ToggleFlaps = Setting.Pressed(flightKb, FlightKey.Flaps, true),
-                ToggleGear = Setting.Pressed(flightKb, FlightKey.Gear, true),
-                ChangeView = Setting.Pressed(flightKb, FlightKey.View, true),
-                Look = look,
-                BailHeld = !Session.Plane.Grounded && _bailInput.Sample(kb.jKey.isPressed, !resuming && kb.jKey.wasPressedThisFrame),
-                Fire = _armed && (mouse.leftButton.isPressed || mouse.leftButton.wasPressedThisFrame)
+                Mouse = pad.Looking ? padLook : _armed ? new System.Numerics.Vector2(delta.x, delta.y) : default,
+                Pitch = GamepadControls.Combine(Axis(Setting.Pressed(flightKb, FlightKey.PitchDown), Setting.Pressed(flightKb, FlightKey.PitchUp)), -pad.Left.Y),
+                Yaw = GamepadControls.Combine(Axis(Setting.Pressed(flightKb, FlightKey.YawLeft), Setting.Pressed(flightKb, FlightKey.YawRight)), pad.Yaw),
+                Roll = GamepadControls.Combine(Axis(Setting.Pressed(flightKb, FlightKey.RollLeft), Setting.Pressed(flightKb, FlightKey.RollRight)), pad.Left.X),
+                Power = GamepadControls.Combine(Axis(Setting.Pressed(flightKb, FlightKey.PowerDown), Setting.Pressed(flightKb, FlightKey.PowerUp)), pad.Power),
+                ToggleFlaps = Setting.Pressed(flightKb, FlightKey.Flaps, true) || pad.Pressed(PadButtons.Flaps),
+                ToggleGear = Setting.Pressed(flightKb, FlightKey.Gear, true) || pad.Pressed(PadButtons.Gear),
+                ChangeView = Setting.Pressed(flightKb, FlightKey.View, true) || pad.Pressed(PadButtons.View),
+                Look = look || pad.Looking,
+                BailHeld = keyboardBail || padBail,
+                Fire = _armed && (mouse?.leftButton.isPressed == true || mouse?.leftButton.wasPressedThisFrame == true)
             };
-            if (!mouse.leftButton.isPressed) _armed = true;
+            if (mouse?.leftButton.isPressed != true) _armed = true;
             bool wasBailed = Session.Bailout.Active;
             if (wasBailed)
             {
-                // Avatar uses fixed physical WASD/P; mouse always looks. Do not inherit the
-                // aircraft's remappable action bindings or click-arming gate.
-                input.ChangeView = !resuming && _avatarButtons.View(kb.pKey.isPressed);
-                input.Mouse = !resuming ? new System.Numerics.Vector2(delta.x, delta.y) : default;
+                // Avatar keyboard movement and P remain fixed; the pad uses its left/right
+                // sticks and selected gamepad view binding. No click-arming gate.
+                input.ChangeView = (!resuming && _avatarButtons.View(kb?.pKey.isPressed == true)) || pad.Pressed(PadButtons.View);
+                input.Mouse = !resuming ? new System.Numerics.Vector2(delta.x, delta.y) + padLook : default;
                 input.BailMove = resuming ? default : new System.Numerics.Vector2(
-                    Axis(kb.aKey.isPressed, kb.dKey.isPressed),
-                    Axis(kb.sKey.isPressed, kb.wKey.isPressed));
+                    GamepadControls.Combine(Axis(kb?.aKey.isPressed == true, kb?.dKey.isPressed == true), pad.Left.X),
+                    GamepadControls.Combine(Axis(kb?.sKey.isPressed == true, kb?.wKey.isPressed == true), pad.Left.Y));
                 if (input.ChangeView)
                     Mod.Log.Info($"Runway Skylines avatar P: view={(!Session.Bailout.ThirdPerson ? "third" : "first")}, phase={Session.Bailout.Phase}.");
             }
@@ -349,8 +437,9 @@ namespace RunwaySkylines
                     _aircraft.HidePreview();
                     _avatarButtons.Reset();
                     // Observe a released P immediately, without inheriting a held key.
-                    if (!kb.pKey.isPressed) _avatarButtons.View(false);
-                    Mod.Log.Info($"Runway Skylines avatar controls armed: WASD, P view, unrestricted mouse look; firstView={(!Session.Bailout.ThirdPerson)}, pHeld={kb.pKey.isPressed}.");
+                    if (kb?.pKey.isPressed != true) _avatarButtons.View(false);
+                    _gamepadInput.Reset();
+                    Mod.Log.Info($"Runway Skylines avatar controls armed: WASD, P, mouse or gamepad; firstView={(!Session.Bailout.ThirdPerson)}.");
                     Mod.Log.Info("Runway Skylines pilot bailout activated.");
                 }
                 if (Session.Bailout.Phase == BailoutPhase.Landed)
@@ -368,8 +457,13 @@ namespace RunwaySkylines
             _audio.Tick(Session.Plane, Session.Pilot, dt);
             var cue = _callouts.Update(Session.Plane, Session.Pilot, _height, dt, SurfaceReference(Session.Plane.Position));
             _calloutAudio.Tick(cue, _callouts.WarningActive, Session.Plane.Grounded, dt);
-            if (Session.Pilot.ThirdPerson && PlacementRotation.WheelDelta(wheel) != 0)
-                _thirdPersonDistance = Mathf.Clamp(_thirdPersonDistance * ZoomFactor(wheel, 1.12f), 8f, 72f);
+            if (Session.Pilot.ThirdPerson)
+            {
+                if (PlacementRotation.WheelDelta(wheel) != 0)
+                    _thirdPersonDistance = Mathf.Clamp(_thirdPersonDistance * ZoomFactor(wheel, 1.12f), 8f, 72f);
+                if (pad.Zoom != 0)
+                    _thirdPersonDistance = Mathf.Clamp(_thirdPersonDistance * Mathf.Exp(-pad.Zoom * frameDt * 1.4f), 8f, 72f);
+            }
             UpdateView();
             return true;
         }

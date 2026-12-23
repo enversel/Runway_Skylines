@@ -32,5 +32,12 @@
   "bailout.viewFirst": "1st person",
   "bailout.viewThird": "3rd person",
   "bailout.controls": "WASD Move · P View",
-  "bailout.autoReturn": "Return automatically on landing"
+  "bailout.autoReturn": "Return automatically on landing",
+  "pad.placement": "LS: move · {0}: rotate · {1}: zoom · A: confirm",
+  "pad.takeoff": "A: enter flight · X: reposition. Increase power with {0}; pull LS back to lift the nose.",
+  "pad.flight": "LS pitch/roll · {0} yaw · {1} power · RS look · {2} flaps · {3} gear · {4} view · D-left/right zoom · Hold X 3 s: bail out · B twice: exit",
+  "pad.exit": "Press B again to exit",
+  "pad.pointer": "Placement cursor",
+  "pad.bailout": "Bail out · Keep holding X",
+  "pad.descent": "LS move · RS look · {0} view"
 }

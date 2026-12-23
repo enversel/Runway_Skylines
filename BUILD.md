@@ -136,3 +136,7 @@ Get-Content -LiteralPath $log -Tail 100
 - 설정 → Mods → Runway Skylines에서 그룹명·키 11개·두 음량 슬라이더와 설명이 선택 언어와 맞는지 확인합니다.
 - 배치/확정 카드, 재배치 및 복귀 버튼, 키 변경 후 안내, 비행 중 종료 안내, J 3초 카운트다운, 낙하 UI의 현지화와 줄바꿈을 확인합니다. 다른 언어의 HUD는 기존 영문 ASCII 계기를 그대로 유지하며 영어 음성도 변경되지 않습니다.
 - 로그에 `Runway Skylines locale Settings/...` 및 `Runway Skylines locale UI/...` 카탈로그 로드 메시지가 있는지 확인합니다. 자세한 용어와 지원 언어는 [현지화 문서](docs/LOCALIZATION.md)를 참고하세요.
+
+### PC 컨트롤러 입력 검증
+
+[컨트롤러 배치/비행/낙하 조작 및 테스트](docs/CONTROLLER.md)를 순서대로 실행합니다. 기존 키보드·마우스 조작을 먼저 확인하고 패드를 연결하거나 연결 해제한 후 옵션 재진입, 키 변경 및 초기화, C/RS 자유 시점, A/X/B 입력의 재활성화를 검증합니다.

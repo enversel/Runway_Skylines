@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "Громкость голосовых сообщений и предупреждений (%)",
   "settings.NarrationVolumePercent.desc": "Настройка громкости сообщений о высоте и голосовых предупреждений отдельно от звуков полёта.",
   "settings.ResetControls.label": "Сбросить управление полётом",
-  "settings.ResetControls.desc": "Восстановить исходное назначение клавиш управления полётом.",
+  "settings.ResetControls.desc": "Восстанавливает исходные назначения клавиатуры и геймпада.",
   "settings.PowerUpKey.label": "Увеличить тягу",
   "settings.PowerDownKey.label": "Уменьшить тягу",
   "settings.PitchDownKey.label": "Опустить нос",
@@ -19,5 +19,16 @@
   "settings.FlapsKey.label": "Переключить закрылки",
   "settings.GearKey.label": "Убрать/выпустить шасси",
   "settings.ViewKey.label": "Сменить вид камеры",
-  "settings.remap.desc": "Изменить назначение клавиши. Esc для выхода, мышь и колесо мыши остаются без изменений."
+  "settings.remap.desc": "Изменить назначение клавиши. Esc для выхода, мышь и колесо мыши остаются без изменений.",
+  "settings.tab.Keyboard": "Клавиатура",
+  "settings.tab.Controller": "Геймпад",
+  "settings.group.Pad": "Назначения геймпада",
+  "settings.padRemap.desc": "Выберите RT, LT, LB, RB, крестовину вверх/вниз или Y. Остальные кнопки и стики зарезервированы; недопустимые назначения не работают.",
+  "settings.PadPowerUpKey.label": "Увеличить тягу",
+  "settings.PadPowerDownKey.label": "Уменьшить тягу",
+  "settings.PadYawLeftKey.label": "Рыскание влево / Поворот при размещении влево",
+  "settings.PadYawRightKey.label": "Рыскание вправо / Поворот при размещении вправо",
+  "settings.PadFlapsKey.label": "Переключить закрылки",
+  "settings.PadGearKey.label": "Убрать/выпустить шасси",
+  "settings.PadViewKey.label": "Сменить вид камеры"
 }

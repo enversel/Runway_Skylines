@@ -863,8 +863,61 @@ internal static class Program
         Check(!fresh.Bailout.Active && fresh.Bailout.HoldProgress == 0, "new session resets bailout");
     }
 
+    private static void Gamepad()
+    {
+        var gate = new GamepadControls();
+        PadFrame Sample(int id, Vector2 left = default, Vector2 right = default, float lt = 0, float rt = 0,
+            PadButtons buttons = PadButtons.None) => gate.Sample(id, left, right, lt, rt, buttons);
+        Check(!Sample(1, new Vector2(.8f), buttons: PadButtons.Accept).HasInput,
+            "gamepad held input cannot cross connection/entry boundary");
+        Sample(1);
+        var pad = Sample(1, new Vector2(.55f, .2f), new Vector2(.2f, .6f), rt: .75f,
+            buttons: PadButtons.Accept | PadButtons.ShoulderRight);
+        Check(pad.Pressed(PadButtons.Accept) && pad.Yaw == 1 &&
+            pad.Left.X > 0 && pad.Left.X < 1 && pad.Power > .6f && pad.Power < .8f && pad.Looking,
+            "gamepad analog axes and independent fresh buttons");
+        Check(!Sample(1, buttons: PadButtons.Accept).Pressed(PadButtons.Accept), "gamepad accept is edge-triggered");
+        Sample(1);
+        Check(Sample(1, buttons: PadButtons.Accept).Pressed(PadButtons.Accept), "gamepad accepts new press after release");
+        gate.Reset();
+        Check(!Sample(1, rt: 1, buttons: PadButtons.West | PadButtons.View).HasInput,
+            "gamepad focus/flight stage reset rejects held throttle and buttons");
+        Sample(1);
+        Check(Sample(1, buttons: PadButtons.View).Pressed(PadButtons.View), "gamepad fresh view press");
+        Check(!Sample(2, buttons: PadButtons.Back).HasInput, "new controller cannot inherit held exit");
+        Sample(2);
+        Check(Sample(2, buttons: PadButtons.Back).Pressed(PadButtons.Back), "new gamepad fresh exit");
+        Check(!Sample(-1).HasInput && !Sample(2, buttons: PadButtons.Back).HasInput,
+            "gamepad disconnection clears state; reconnection needs neutral");
+        Check(GamepadControls.RelativeControlPath("<Gamepad>/rightTrigger") == "righttrigger" &&
+            GamepadControls.RelativeControlPath("/dpad/up") == "dpad/up" &&
+            GamepadControls.RelativeControlPath("/DualShockGamepad/dpad/down") == "dpad/down" &&
+            GamepadControls.RelativeControlPath("/buttonWest") == "buttonwest",
+            "gamepad normalizes device and relative paths without aliasing reserved buttons");
+        Check(GamepadControls.Deadzone(new Vector2(.02f, .05f)) == Vector2.Zero &&
+            GamepadControls.Deadzone(new Vector2(float.NaN, 1)) == Vector2.Zero,
+            "gamepad deadzone rejects drift and invalid input");
+        Check(Abs(GamepadControls.Deadzone(new Vector2(1, 1)).Length()-1) < .001f,
+            "gamepad diagonal radial magnitude bounded");
+        Sample(2);
+        var negative = Sample(2, lt: 1, buttons: PadButtons.ShoulderLeft | PadButtons.ZoomOut);
+        Check(negative.Power == -1 && negative.Yaw == -1 && negative.Zoom == -1, "gamepad brake/yaw/zoom negative axis");
+        Check(GamepadControls.Combine(-1, .5f) == -1 && GamepadControls.Combine(0, .3f) == .3f,
+            "keyboard takes same-axis priority without disabling other analog axes");
+        var pointer = new Vector2(.5f);
+        for (int i=0;i<60;i++) pointer = GamepadControls.MovePointer(pointer, Vector2.UnitX, 1f/60, 2);
+        var pointer30 = new Vector2(.5f);
+        for (int i=0;i<30;i++) pointer30 = GamepadControls.MovePointer(pointer30, Vector2.UnitX, 1f/30, 2);
+        Check(Vector2.Distance(pointer, pointer30) < .0001f && pointer.X > .8f, "gamepad pointer frame rate independence");
+        Check(GamepadControls.MovePointer(new Vector2(.98f), Vector2.One, .1f, 2) == new Vector2(.98f), "gamepad pointer stays within viewport");
+        var look = new PadFrame { Right = Vector2.UnitX };
+        Check(look.LookDelta(1f/60).X > 0 && Abs(look.LookDelta(1f/60).X*60 - look.LookDelta(1f/30).X*30) < .0001f,
+            "gamepad look delta frame rate independence");
+    }
+
     public static void Main()
     {
+        Gamepad();
         BailoutControlChecks();
         BailoutChecks();
         MotionChecks();

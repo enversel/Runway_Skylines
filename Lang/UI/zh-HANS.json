@@ -32,5 +32,12 @@
   "bailout.viewFirst": "第一人称",
   "bailout.viewThird": "第三人称",
   "bailout.controls": "WASD 移动 · P 视角",
-  "bailout.autoReturn": "着陆后自动返回"
+  "bailout.autoReturn": "着陆后自动返回",
+  "pad.placement": "LS 移动 · {0} 旋转 · {1} 缩放 · A 确认",
+  "pad.takeoff": "A 开始飞行 · X 重新放置。按 {0} 增大功率，向后推 LS 抬起机头。",
+  "pad.flight": "LS 俯仰/横滚 · {0} 偏航 · {1} 功率 · RS 环顾 · {2} 襟翼 · {3} 起落架 · {4} 视角 · 十字键左右缩放 · 长按 X 3 秒跳伞 · 按 B 两次退出",
+  "pad.exit": "再次按 B 退出",
+  "pad.pointer": "放置光标",
+  "pad.bailout": "跳伞 · 继续按住 X",
+  "pad.descent": "LS 移动 · RS 环顾 · {0} 视角"
 }

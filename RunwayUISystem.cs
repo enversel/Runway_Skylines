@@ -14,13 +14,14 @@ namespace RunwaySkylines
     public sealed partial class RunwayUISystem : UISystemBase
     {
         private const string Group = "RunwaySkylines";
-        private ValueBinding<bool> _menuOpen, _cityUI, _hints, _feet, _exitPending;
+        private ValueBinding<bool> _menuOpen, _cityUI, _hints, _feet, _exitPending, _gamepadActive;
+        private ValueBinding<float> _padX, _padY;
         private ValueBinding<float> _bank;
         private ValueBinding<float> _bailProgress, _bailAltitude;
         private ValueBinding<int> _bailPhase;
         private ValueBinding<bool> _bailThirdPerson;
         private ValueBinding<int> _stage;
-        private ValueBinding<string> _instruments, _tracers, _notice, _flightHint, _rotationKeys, _takeoffHint;
+        private ValueBinding<string> _instruments, _tracers, _notice, _flightHint, _rotationKeys, _takeoffHint, _padHint;
         private ValueBinding<float> _aimX, _aimY, _noseX, _noseY;
         private FlightController _flight;
 
@@ -29,6 +30,10 @@ namespace RunwaySkylines
         {
             base.OnCreate();
             AddBinding(_menuOpen = new ValueBinding<bool>(Group, "MenuOpen", false));
+            AddBinding(_gamepadActive = new ValueBinding<bool>(Group, "GamepadActive", false));
+            AddBinding(_padHint = new ValueBinding<string>(Group, "PadHint", "LB/RB\nRT/LT\nD↑\nD↓\nY\nRT"));
+            AddBinding(_padX = new ValueBinding<float>(Group, "PadX", -1f));
+            AddBinding(_padY = new ValueBinding<float>(Group, "PadY", -1f));
             AddBinding(_cityUI = new ValueBinding<bool>(Group, "CityUI", true));
             AddBinding(_hints = new ValueBinding<bool>(Group, "Hints", true));
             AddBinding(_feet = new ValueBinding<bool>(Group, "Feet", false));
@@ -87,6 +92,18 @@ namespace RunwaySkylines
                     }
                     return;
                 }
+                // The controller can confirm/reposition/launch without a UI click.
+                var stage = _flight.Setup.Stage;
+                if (_stage.value != (int)stage)
+                {
+                    _stage.Update((int)stage);
+                    if (stage == Stage.Flying) SetMenuOpen(false);
+                }
+                if (_gamepadActive.value != _flight.GamepadActive)
+                    _padHint.Update(GamepadHint());
+                _gamepadActive.Update(_flight.GamepadActive);
+                _padX.Update(stage == Stage.Preview ? _flight.PlacementPointerX : -1f);
+                _padY.Update(stage == Stage.Preview ? _flight.PlacementPointerY : -1f);
                 _exitPending.Update(_flight.ExitPending);
                 var bailout = _flight.Session?.Bailout;
                 _bailProgress.Update(bailout?.HoldProgress ?? 0f);
@@ -165,6 +182,9 @@ namespace RunwaySkylines
             try { flight.Dispose(); }
             catch (Exception ex) { Mod.Log.Error(ex.ToString()); }
             _stage.Update((int)Stage.Closed);
+            _gamepadActive.Update(false);
+            _padX.Update(-1f);
+            _padY.Update(-1f);
             _exitPending.Update(false);
             _bank.Update(0);
             _bailProgress.Update(0f);
@@ -203,6 +223,15 @@ namespace RunwaySkylines
             return manager != null && manager.gameMode == GameMode.Game && !manager.isGameLoading;
         }
 
+        private static string GamepadHint()
+        {
+            string Label(FlightKey key) => Setting.PadLabel(key);
+            return string.Join("\n",
+                Label(FlightKey.YawLeft) + "/" + Label(FlightKey.YawRight),
+                Label(FlightKey.PowerUp) + "/" + Label(FlightKey.PowerDown),
+                Label(FlightKey.Flaps), Label(FlightKey.Gear), Label(FlightKey.View), Label(FlightKey.PowerUp));
+        }
+
         private void ToggleMenu()
         {
             if (_flight?.Setup.Stage == Stage.Flying) return;
@@ -211,6 +240,7 @@ namespace RunwaySkylines
             _flightHint.Update(Setting.FlightHint);
             _takeoffHint.Update(Setting.TakeoffHint);
             _rotationKeys.Update(Setting.Pair(FlightKey.YawLeft, FlightKey.YawRight));
+            _padHint.Update(GamepadHint());
             SetMenuOpen(true);
             BeginPlacement();
         }

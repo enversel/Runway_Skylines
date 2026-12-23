@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "Głośność komunikatów i ostrzeżeń (%)",
   "settings.NarrationVolumePercent.desc": "Reguluje głośność komunikatów o wysokości i ostrzeżeń głosowych niezależnie od dźwięków lotu.",
   "settings.ResetControls.label": "Przywróć sterowanie domyślne",
-  "settings.ResetControls.desc": "Przywraca domyślne przypisanie klawiszy sterowania lotem.",
+  "settings.ResetControls.desc": "Przywraca domyślne przypisania klawiatury i kontrolera.",
   "settings.PowerUpKey.label": "Zwiększ moc",
   "settings.PowerDownKey.label": "Zmniejsz moc",
   "settings.PitchDownKey.label": "Opuść nos samolotu",
@@ -19,5 +19,16 @@
   "settings.FlapsKey.label": "Przełącz klapy",
   "settings.GearKey.label": "Schowaj/wysuń podwozie",
   "settings.ViewKey.label": "Zmień widok kamery",
-  "settings.remap.desc": "Zmień przypisanie klawisza. Esc do wyjścia oraz sterowanie myszą i kółkiem nie podlegają zmianie."
+  "settings.remap.desc": "Zmień przypisanie klawisza. Esc do wyjścia oraz sterowanie myszą i kółkiem nie podlegają zmianie.",
+  "settings.tab.Keyboard": "Klawiatura",
+  "settings.tab.Controller": "Kontroler",
+  "settings.group.Pad": "Przypisania kontrolera",
+  "settings.padRemap.desc": "Wybierz RT, LT, LB, RB, krzyżak w górę/w dół lub Y. Pozostałe przyciski i drążki są zarezerwowane; nieprawidłowe przypisania są nieaktywne.",
+  "settings.PadPowerUpKey.label": "Zwiększ moc",
+  "settings.PadPowerDownKey.label": "Zmniejsz moc",
+  "settings.PadYawLeftKey.label": "Odchylenie w lewo / Obrót przy ustawianiu w lewo",
+  "settings.PadYawRightKey.label": "Odchylenie w prawo / Obrót przy ustawianiu w prawo",
+  "settings.PadFlapsKey.label": "Przełącz klapy",
+  "settings.PadGearKey.label": "Schowaj/wysuń podwozie",
+  "settings.PadViewKey.label": "Zmień widok kamery"
 }
