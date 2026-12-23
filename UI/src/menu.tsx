@@ -14,8 +14,18 @@ export function RunwayLauncher() {
     selected={open} onSelect={toggleMenu} tooltipLabel="Runway Skylines" />;
 }
 
-// The game binding is deliberately kept backward-compatible: render its fixed
-// flight telemetry fields as individual rows, without changing the simulation.
+// The HUD uses the game's compact monospaced typeface, which lacks some Unicode
+// glyphs. Translate display-only categorical values into ASCII avionics labels
+// while leaving the Korean menu and original telemetry binding unchanged.
+const gearLabels: Record<string, string> = { "접힘": "UP", "전개": "DOWN" };
+const viewLabels: Record<string, string> = { "1인칭": "1ST PERSON", "3인칭": "3RD PERSON" };
+const modeLabels: Record<string, string> = { "둘러보기": "LOOK", "지상": "GROUND", "실속": "STALL", "비행": "FLIGHT" };
+
+function displayLabel(labels: Record<string, string>, raw: string) {
+  return Object.prototype.hasOwnProperty.call(labels, raw) ? labels[raw] : "--";
+}
+
+// Keep the existing game telemetry binding backward-compatible.
 function flightReadout(instruments: string) {
   const parsed = /^(\S+)\s+(\S+)\s+(-?\d+)\s*km\/h\s+AGL\s+(-?\d+)\s*m\s+(WEP|출력)\s+(\d+)%\s+실속 기준\s+(\d+)\s*km\/h\s+플랩\s+(\S+)\s+기어\s+(\S+)\s+뱅크\s+(-?\d+)°/u.exec(instruments.trim());
   const rows = parsed ? [
@@ -23,11 +33,11 @@ function flightReadout(instruments: string) {
     ["SPD", parsed[3] + " km/h"],
     ["AGL", parsed[4] + " m"],
     ["STALL", parsed[7] + " km/h"],
-    ["FLAPS", parsed[8]],
-    ["GEAR", parsed[9]],
-    ["BANK", parsed[10] + "°"],
-    ["VIEW", parsed[1]],
-    ["MODE", parsed[2]]
+    ["FLAPS", displayLabel(gearLabels, parsed[8])],
+    ["GEAR", displayLabel(gearLabels, parsed[9])],
+    ["BANK", parsed[10] + " deg"],
+    ["VIEW", displayLabel(viewLabels, parsed[1])],
+    ["MODE", displayLabel(modeLabels, parsed[2])]
   ] : [];
   const wep = parsed != null && (parsed[5] === "WEP" || Number(parsed[6]) > 100);
   return (
