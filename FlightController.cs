@@ -326,10 +326,9 @@ namespace RunwaySkylines
             bool wasBailed = Session.Bailout.Active;
             if (wasBailed)
             {
-                // Avatar uses fixed physical WASD/P/C. Do not inherit the
+                // Avatar uses fixed physical WASD/P; mouse always looks. Do not inherit the
                 // aircraft's remappable action bindings or click-arming gate.
                 input.ChangeView = !resuming && _avatarButtons.View(kb.pKey.isPressed);
-                input.Look = !resuming && _avatarButtons.Look(kb.cKey.isPressed);
                 input.Mouse = !resuming ? new System.Numerics.Vector2(delta.x, delta.y) : default;
                 input.BailMove = resuming ? default : new System.Numerics.Vector2(
                     Axis(kb.aKey.isPressed, kb.dKey.isPressed),
@@ -349,11 +348,9 @@ namespace RunwaySkylines
                     _calloutAudio.Suspend(true);
                     _aircraft.HidePreview();
                     _avatarButtons.Reset();
-                    // Observe released keys immediately so the very next
-                    // press can toggle, but do not inherit a held P/C.
+                    // Observe a released P immediately, without inheriting a held key.
                     if (!kb.pKey.isPressed) _avatarButtons.View(false);
-                    if (!kb.cKey.isPressed) _avatarButtons.Look(false);
-                    Mod.Log.Info($"Runway Skylines avatar controls armed: WASD, P view, C look; firstView={(!Session.Bailout.ThirdPerson)}, pHeld={kb.pKey.isPressed}, cHeld={kb.cKey.isPressed}.");
+                    Mod.Log.Info($"Runway Skylines avatar controls armed: WASD, P view, unrestricted mouse look; firstView={(!Session.Bailout.ThirdPerson)}, pHeld={kb.pKey.isPressed}.");
                     Mod.Log.Info("Runway Skylines pilot bailout activated.");
                 }
                 if (Session.Bailout.Phase == BailoutPhase.Landed)
@@ -476,7 +473,7 @@ namespace RunwaySkylines
 
         // During the transient avatar phase the aircraft camera and its mesh
         // no longer represent the player. P toggles between an unobstructed
-        // eye-level view and an external view; C moves the view independently.
+        // eye-level view and an external view; the mouse always controls the view.
         private void UpdateBailoutView()
         {
             RestoreClip();
@@ -497,7 +494,7 @@ namespace RunwaySkylines
             }
             else
             {
-                ApplyOwnedCameraPose(head, body * Quaternion.Euler(-look.Y, Mathf.Clamp(look.X,-115,115), 0));
+                ApplyOwnedCameraPose(head, body * Quaternion.Euler(-look.Y, look.X, 0));
             }
         }
 

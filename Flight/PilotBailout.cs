@@ -48,10 +48,11 @@ namespace RunwaySkylines.Flight
         {
             if (!Active) return;
             if (input.ChangeView) ThirdPerson = !ThirdPerson;
-            LookAngles = input.Look
-                ? Vector2.Clamp(LookAngles + input.Mouse * 6f,
-                    new Vector2(-(float)PI, -1.48f), new Vector2((float)PI, 1.48f))
-                : Vector2.Zero;
+            // Avatar mouse input always rotates the view; no modifier or
+            // recentering on key release. Wrap yaw for continuous 360-degree look.
+            LookAngles = new Vector2(
+                (float)IEEERemainder(LookAngles.X + input.Mouse.X * 6f, 2 * PI),
+                Limit(LookAngles.Y + input.Mouse.Y * 6f, -1.48f, 1.48f));
             if (Phase == BailoutPhase.Landed) return;
 
             float dt = Limit(seconds, 0, .1f);

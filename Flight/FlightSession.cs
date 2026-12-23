@@ -96,8 +96,17 @@ namespace RunwaySkylines.Flight
 
         public void Advance(float seconds, PilotInput input, Func<float, float, float> terrain, LandingSurfaces surfaces = null)
         {
+            bool wasBailed = Bailout.Active;
             if (Bailout.Hold(seconds, input.BailHeld, Plane, Pilot.ThirdPerson))
             {
+                // Do not carry the final aircraft mouse/keyboard impulse into
+                // the newly created avatar's camera.
+                if (!wasBailed)
+                {
+                    input.Mouse = default;
+                    input.BailMove = default;
+                    input.ChangeView = false;
+                }
                 Bailout.Advance(seconds, input, terrain, surfaces);
                 return;
             }

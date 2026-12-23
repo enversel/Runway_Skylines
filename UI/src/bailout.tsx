@@ -26,6 +26,6 @@ export function BailoutHud() {
     <div className={styles.title}>{title}</div>
     <div className={styles.statusLine}>{height}</div>
     <div className={styles.statusLine}>WASD 이동 · P 시점</div>
-    <div className={styles.statusLine}>C 유지 둘러보기 · 착지 시 자동 복귀</div>
+    <div className={styles.statusLine}>착지 시 자동 복귀</div>
   </div>;
 }

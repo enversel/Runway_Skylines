@@ -757,14 +757,12 @@ internal static class Program
     private static void BailoutControlChecks()
     {
         var keys = new BailoutButtons();
-        Check(!keys.View(true) && !keys.Look(true), "avatar neither toggles nor looks on stale held input");
+        Check(!keys.View(true), "avatar does not toggle on stale held P");
         Check(!keys.View(false) && keys.View(true) && !keys.View(true), "avatar P toggles once per held transition");
         Check(!keys.View(false) && keys.View(true), "avatar P toggles again after release");
-        Check(!keys.Look(false) && keys.Look(true) && keys.Look(true) && !keys.Look(false),
-            "avatar C follows held state without a press-frame event");
         keys.Reset();
-        Check(!keys.View(true) && !keys.Look(true), "focus interruption requires a fresh avatar P/C press");
-        Check(!keys.View(false) && keys.View(true) && !keys.Look(false) && keys.Look(true), "avatar P/C recover after neutral");
+        Check(!keys.View(true), "focus interruption requires a fresh avatar P press");
+        Check(!keys.View(false) && keys.View(true), "avatar P recovers after neutral");
 
         PilotBailout Start()
         {
@@ -774,10 +772,17 @@ internal static class Program
             return b;
         }
         var looking = Start();
-        looking.Advance(.1f, new PilotInput { ChangeView = true, Look = true, Mouse = new Vector2(.15f, .05f) }, Flat, null);
-        Check(!looking.ThirdPerson && looking.LookAngles.X > .8f, "avatar P enters first-person and camera reacts to modest C mouse movement");
+        looking.Advance(.1f, new PilotInput { ChangeView = true, Mouse = new Vector2(.15f, .05f) }, Flat, null);
+        Check(!looking.ThirdPerson && looking.LookAngles.X > .8f, "avatar P enters first-person and camera reacts to unmodified mouse movement");
+        var previousLook = looking.LookAngles;
         looking.Advance(.1f, new PilotInput { ChangeView = true }, Flat, null);
-        Check(looking.ThirdPerson && looking.LookAngles == Vector2.Zero, "avatar P returns third-person and C release recenters view");
+        Check(looking.ThirdPerson && looking.LookAngles == previousLook, "avatar P returns third-person without recentering");
+        looking.Advance(.1f, new PilotInput { Mouse = new Vector2(1, 1) }, Flat, null);
+        Check(Abs(looking.LookAngles.X) <= PI && looking.LookAngles.Y == 1.48f,
+            "avatar look wraps yaw and clamps pitch for full mouse orbit");
+        looking.Advance(.1f, new PilotInput { Mouse = new Vector2(1, -1) }, Flat, null);
+        Check(Abs(looking.LookAngles.X) <= PI && looking.LookAngles.Y == -1.48f,
+            "avatar can keep turning past a full yaw revolution");
         Vector3 Move(Vector2 direction, int frames)
         {
             var b = Start();
@@ -823,10 +828,11 @@ internal static class Program
             "continuous J activates arcade freefall and existing camera preference");
         bail.Advance(.1f, new PilotInput { ChangeView = true }, Flat, null);
         Check(!bail.ThirdPerson && bail.Position.Y < airplane.Position.Y + .6f, "P gives first-person view during descent");
-        bail.Advance(.1f, new PilotInput { Look = true, Mouse = new Vector2(.3f, .1f) }, Flat, null);
-        Check(bail.LookAngles.Length() > 0, "C permits avatar camera free-look");
+        bail.Advance(.1f, new PilotInput { Mouse = new Vector2(.3f, .1f) }, Flat, null);
+        Check(bail.LookAngles.Length() > 0, "mouse always controls avatar free-look");
+        var heldLook = bail.LookAngles;
         bail.Advance(.1f, default, Flat, null);
-        Check(bail.LookAngles == Vector2.Zero, "C release restores avatar view");
+        Check(bail.LookAngles == heldLook, "avatar view persists with no mouse input");
         for (int i = 0; i < 15; i++) bail.Advance(.1f, default, Flat, null);
         Check(bail.Phase == BailoutPhase.Parachute && bail.Altitude(Flat, null) > 0,
             "arcade parachute automatically opens during descent");

@@ -4,9 +4,9 @@ namespace RunwaySkylines.Flight
     // rather than relying on a press edge in the native aircraft update.
     internal sealed class BailoutButtons
     {
-        private bool _viewReady, _lookReady;
+        private bool _viewReady;
 
-        public void Reset() => _viewReady = _lookReady = false;
+        public void Reset() => _viewReady = false;
 
         public bool View(bool held)
         {
@@ -14,12 +14,6 @@ namespace RunwaySkylines.Flight
             if (!_viewReady) return false;
             _viewReady = false;
             return true;
-        }
-
-        public bool Look(bool held)
-        {
-            if (!held) { _lookReady = true; return false; }
-            return _lookReady;
         }
     }
 }
