@@ -82,7 +82,7 @@ namespace RunwaySkylines
                     StopFlight();
                     if (crashed)
                     {
-                        _notice.Update("착륙 실패 · 평탄한 지점에서 다시 시도하세요.");
+                        _notice.Update("notice.landingFailed");
                         SetMenuOpen(true);
                     }
                     return;
@@ -153,7 +153,7 @@ namespace RunwaySkylines
         {
             StopFlight();
             Mod.Log.Error(ex.ToString());
-            _notice.Update("비행을 시작할 수 없습니다. 기본 도시 카메라와 입력 장치를 확인하세요.");
+            _notice.Update("notice.flightError");
             SetMenuOpen(IsCityReady());
         }
 

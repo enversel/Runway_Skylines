@@ -211,14 +211,17 @@ namespace RunwaySkylines
 
         internal static string Pair(FlightKey first, FlightKey second) => KeyLabel(first) + "/" + KeyLabel(second);
 
-        internal static string TakeoffHint => KeyLabel(FlightKey.PowerUp) + "로 가속하고 실속 기준 속도를 넘으면 " + KeyLabel(FlightKey.PitchUp) + " 또는 마우스로 기수를 올리세요. " + KeyLabel(FlightKey.PowerDown) + "는 감속과 지상 제동입니다.";
+        // UI bindings carry only key labels, separated by newlines (a keyboard
+        // display name can contain punctuation such as |). Locale-specific
+        // sentence templates live in Lang/UI and are rendered by the UI.
+        internal static string TakeoffHint => string.Join("\n",
+            KeyLabel(FlightKey.PowerUp), KeyLabel(FlightKey.PitchUp), KeyLabel(FlightKey.PowerDown));
 
-        internal static string FlightHint =>
-            Pair(FlightKey.PowerUp, FlightKey.PowerDown) + " 출력 · " +
-            Pair(FlightKey.PitchUp, FlightKey.PitchDown) + " 피치 · " +
-            Pair(FlightKey.YawLeft, FlightKey.YawRight) + " 요 · " +
-            Pair(FlightKey.RollLeft, FlightKey.RollRight) + " 롤 · " +
-            KeyLabel(FlightKey.Flaps) + " 플랩 · " + KeyLabel(FlightKey.Gear) + " 기어 · " +
-            KeyLabel(FlightKey.View) + " 시점 · 좌클릭 발사 · C 유지 둘러보기 · J 3초 탈출 · Esc 두 번 종료";
+        internal static string FlightHint => string.Join("\n",
+            Pair(FlightKey.PowerUp, FlightKey.PowerDown),
+            Pair(FlightKey.PitchUp, FlightKey.PitchDown),
+            Pair(FlightKey.YawLeft, FlightKey.YawRight),
+            Pair(FlightKey.RollLeft, FlightKey.RollRight),
+            KeyLabel(FlightKey.Flaps), KeyLabel(FlightKey.Gear), KeyLabel(FlightKey.View));
     }
 }

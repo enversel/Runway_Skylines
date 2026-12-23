@@ -11,10 +11,10 @@
   background-color: rgba(14, 25, 37, .88);
 }
 .progress { top: 30%; width: 300rem; border: 1rem solid #e94c4c; }
-.warning { font-weight: bold; color: #ff9292; font-size: 16rem; }
+.warning { width: 100%; text-align: center; white-space: normal; font-weight: bold; color: #ff9292; font-size: 16rem; }
 .track { width: 100%; height: 8rem; margin: 10rem 0; background-color: #293341; }
 .bar { background-color: #ff6868; height: 8rem; }
-.count { font-size: 13rem; color: #e9e9e9; }
+.count { width: 100%; text-align: center; white-space: normal; font-size: 13rem; color: #e9e9e9; }
 .status { top: 5%; width: 330rem; box-sizing: border-box; border: 1rem solid #6298b5; font-size: 14rem; pointer-events: none; }
-.statusLine { display: block; width: 100%; text-align: center; white-space: nowrap; }
+.statusLine { display: block; width: 100%; text-align: center; white-space: normal; }
 .title { color: #a0deff; font-weight: bold; margin-bottom: 4rem; }

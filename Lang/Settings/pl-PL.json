@@ -1,0 +1,23 @@
+{
+  "settings.tab.General": "Ogólne",
+  "settings.group.Keys": "Sterowanie lotem",
+  "settings.group.Audio": "Dźwięk",
+  "settings.SoundVolumePercent.label": "Głośność dźwięków lotu (%)",
+  "settings.SoundVolumePercent.desc": "0 wycisza silnik i efekty dźwiękowe lotu; 100 zachowuje pierwotną głośność.",
+  "settings.NarrationVolumePercent.label": "Głośność komunikatów i ostrzeżeń (%)",
+  "settings.NarrationVolumePercent.desc": "Reguluje głośność komunikatów o wysokości i ostrzeżeń głosowych niezależnie od dźwięków lotu.",
+  "settings.ResetControls.label": "Przywróć sterowanie domyślne",
+  "settings.ResetControls.desc": "Przywraca domyślne przypisanie klawiszy sterowania lotem.",
+  "settings.PowerUpKey.label": "Zwiększ moc",
+  "settings.PowerDownKey.label": "Zmniejsz moc",
+  "settings.PitchDownKey.label": "Opuść nos samolotu",
+  "settings.PitchUpKey.label": "Unieś nos samolotu",
+  "settings.YawLeftKey.label": "Odchylenie w lewo / Obrót przy ustawianiu w lewo",
+  "settings.YawRightKey.label": "Odchylenie w prawo / Obrót przy ustawianiu w prawo",
+  "settings.RollLeftKey.label": "Przechylenie w lewo",
+  "settings.RollRightKey.label": "Przechylenie w prawo",
+  "settings.FlapsKey.label": "Przełącz klapy",
+  "settings.GearKey.label": "Schowaj/wysuń podwozie",
+  "settings.ViewKey.label": "Zmień widok kamery",
+  "settings.remap.desc": "Zmień przypisanie klawisza. Esc do wyjścia oraz sterowanie myszą i kółkiem nie podlegają zmianie."
+}

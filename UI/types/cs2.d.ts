@@ -11,6 +11,12 @@ declare module "cs2/api" {
   export function useValue<T>(binding: ValueBinding<T>): T;
   export function trigger(group: string, name: string): void;
 }
+declare module "cs2/l10n" {
+  export interface Localization {
+    translate(id: string, fallback?: string | null): string | null;
+  }
+  export function useLocalization(): Localization;
+}
 declare module "cs2/ui" {
   export const FloatingButton: (props: {
     src: string;

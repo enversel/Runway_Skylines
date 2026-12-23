@@ -44,7 +44,7 @@ Cities: Skylines II에서 직접 만든 도시를 비행하는 PC용 코드 모�
 
 ## 개발
 
-- [빌드와 테스트](BUILD.md) · [기획안](PLAN.md) · [개발 체크리스트](TODO.md)
+- [빌드와 테스트](BUILD.md) · [기획안](PLAN.md) · [개발 체크리스트](TODO.md) · [10개 언어 현지화 방향](docs/LOCALIZATION.md)
 - 미리보기 모델과 텍스처는 `Assets/Spitfire.bytes`, 비행 모델은 `Assets/SpitfireHigh.bytes`에 내장됩니다. 빌드에 Blender나 Python이 필요하지 않습니다. 미리보기 원본을 수정한 경우 `python Assets/pack_spitfire.py Spitfire_MkIa_LOD2_GearDown.glb`로 다시 변환합니다. 고해상도 모델은 Blender 4.3과 Pillow 11.1을 사용해 `blender -b Spitfire_MkIa_Master.blend --disable-autoexec --python Assets/pack_spitfire_high.py -- Assets/SpitfireHigh.bytes`로 다시 변환합니다.
 - Proposed code license: GPL-3.0 (finalize before distribution).
 
@@ -59,3 +59,7 @@ CC0 기반 현장 녹음으로 만든 저·중·고출력 엔진, 엔진 시작,
 HUD의 노란 원은 사용자 희망 방향, 흰색 +는 화면에 투영한 실제 기수 방향, 작은 흰색 점은 화면 중앙입니다. 평소 1·3인칭에서 기체가 희망 방향에 도달하면 세 표시가 중앙에 수렴하며, C 자유 시점은 콕핏 중심으로 회전합니다.
 
 3인칭 카메라 거리는 휠로 8~72m(기본 21m) 조정합니다. 플레이어의 고해상도 텍스처는 전역 밉맵 품질 제한을 무시하고 기체에만 향상된 필터링을 적용합니다. HUD 상태값은 깨짐 방지를 위해 영문 ASCII로 표시합니다. 게임 내 옵션 적용·저장과 실제 렌더링은 Windows 실게임에서 확인해야 합니다.
+
+## 현지화
+
+CS2 게임 언어를 따라 한국어, 영어, 독일어, 스페인어, 프랑스어, 일본어, 폴란드어, 브라질 포르투갈어, 러시아어, 간체 중국어로 메뉴와 옵션, 조작 및 상태 안내를 표시합니다. 지원 외 언어의 대체값은 영어입니다. 계기판의 영문 ASCII와 기존 영어 음성은 글꼴 호환성과 승인된 음성을 유지하기 위해 그대로 둡니다. 자세한 범위와 검증 기준은 [현지화 방향](docs/LOCALIZATION.md)을 참고하세요.

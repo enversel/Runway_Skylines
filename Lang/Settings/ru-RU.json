@@ -1,0 +1,23 @@
+{
+  "settings.tab.General": "Общие",
+  "settings.group.Keys": "Управление полётом",
+  "settings.group.Audio": "Звук",
+  "settings.SoundVolumePercent.label": "Громкость звуков полёта (%)",
+  "settings.SoundVolumePercent.desc": "0 отключает звук двигателя и звуковые эффекты полёта; 100 сохраняет исходную громкость.",
+  "settings.NarrationVolumePercent.label": "Громкость голосовых сообщений и предупреждений (%)",
+  "settings.NarrationVolumePercent.desc": "Настройка громкости сообщений о высоте и голосовых предупреждений отдельно от звуков полёта.",
+  "settings.ResetControls.label": "Сбросить управление полётом",
+  "settings.ResetControls.desc": "Восстановить исходное назначение клавиш управления полётом.",
+  "settings.PowerUpKey.label": "Увеличить тягу",
+  "settings.PowerDownKey.label": "Уменьшить тягу",
+  "settings.PitchDownKey.label": "Опустить нос",
+  "settings.PitchUpKey.label": "Поднять нос",
+  "settings.YawLeftKey.label": "Рыскание влево / Поворот при размещении влево",
+  "settings.YawRightKey.label": "Рыскание вправо / Поворот при размещении вправо",
+  "settings.RollLeftKey.label": "Крен влево",
+  "settings.RollRightKey.label": "Крен вправо",
+  "settings.FlapsKey.label": "Переключить закрылки",
+  "settings.GearKey.label": "Убрать/выпустить шасси",
+  "settings.ViewKey.label": "Сменить вид камеры",
+  "settings.remap.desc": "Изменить назначение клавиши. Esc для выхода, мышь и колесо мыши остаются без изменений."
+}

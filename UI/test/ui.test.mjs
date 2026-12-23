@@ -4,10 +4,22 @@ import fs from "node:fs";
 import React from "react";
 
 const values = {}, actions = [];
+const locales = ["en-US", "de-DE", "es-ES", "fr-FR", "ja-JP", "ko-KR", "pl-PL", "pt-BR", "ru-RU", "zh-HANS"];
+const catalogs = Object.fromEntries(locales.map(locale => [
+  locale, JSON.parse(fs.readFileSync(new URL("../../Lang/UI/" + locale + ".json", import.meta.url), "utf8"))
+]));
+let locale = "ko-KR";
+let missingKey = null;
+const translatedKeys = new Set();
+
 globalThis.window = {
   React,
   "cs2/api": {
     bindValue(group, name, fallback) {
+      if (group === "app") {
+        assert.equal(name, "activeLocale");
+        return { get value() { return locale; } };
+      }
       assert.equal(group, "RunwaySkylines");
       values[name] = fallback;
       return { get value() { return values[name]; } };
@@ -17,6 +29,16 @@ globalThis.window = {
       assert.equal(group, "RunwaySkylines");
       actions.push(action);
     }
+  },
+  "cs2/l10n": {
+    useLocalization() { return { translate(id, fallback) {
+      assert.ok(id.startsWith("RunwaySkylines."));
+      const key = id.slice("RunwaySkylines.".length);
+      translatedKeys.add(key);
+      if (missingKey === key) return null;
+      assert.equal(fallback, catalogs["en-US"][key]);
+      return catalogs[locale === "zh-CN" ? "zh-HANS" : locale]?.[key] ?? fallback;
+    } }; }
   },
   "cs2/ui": { FloatingButton: () => null }
 };
@@ -30,6 +52,11 @@ function find(node, predicate) {
   }
 }
 const button = (root, label) => find(root, n => n.type === "button" && n.props.children === label);
+const allText = node => typeof node === "string" || typeof node === "number" ? String(node)
+  : React.isValidElement(node) ? React.Children.toArray(node.props.children).map(allText).join(" ") : "";
+const rendered = root => allText(root).replace(/\s+/g, " ").trim();
+const textExists = (root, value) => rendered(root).includes(value);
+
 
 test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async () => {
   const ui = await import("../.test-build/RunwaySkylines.mjs");
@@ -60,10 +87,10 @@ test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async (
   map.props.onMouseDown({button: 2});
   map.props.onMouseDown({button: 0});
   values.Stage = 2;
-  values.TakeoffHint = "I/J/K custom takeoff";
-  assert.equal(introLines().join(" "), values.TakeoffHint);
-  values.TakeoffHint = "W로 가속하고 실속 기준 속도를 넘으면 T 또는 마우스로 기수를 올리세요. S는 감속과 지상 제동입니다.";
-  assert.equal(introLines().join(" "), values.TakeoffHint);
+  values.TakeoffHint = "I\nJ\nK";
+  assert.equal(introLines().join(" "), "I로 가속하고 실속 기준 속도를 넘으면 J 또는 마우스로 기수를 올리세요. K는 감속과 지상 제동입니다.");
+  values.TakeoffHint = "W\nT\nS";
+  assert.equal(introLines().join(" "), "W로 가속하고 실속 기준 속도를 넘으면 T 또는 마우스로 기수를 올리세요. S는 감속과 지상 제동입니다.");
   assert.ok(introLines().every(line => lineWidth(line) <= 16.001));
   assert.equal(find(Menu(), n => n.props.onMouseDown), undefined);
   const controls = (role, label) => find(Menu(), n => n.props.role === role &&
@@ -79,16 +106,16 @@ test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async (
   button(Menu(), "다시 배치").props.onClick();
   button(Menu(), "이륙 / Take off").props.onClick();
   Object.assign(values, { MenuOpen: false, Stage: 3, AimX: 1, AimY: -1, Tracers: "250,700 750,700" });
-  assert.ok(find(Menu(), n => n.props["aria-label"] === "Viewport center"));
-  assert.equal(find(Menu(), n => n.props["aria-label"] === "Aircraft forward direction"), undefined);
+  assert.ok(find(Menu(), n => n.props["aria-label"] === "화면 중앙"));
+  assert.equal(find(Menu(), n => n.props["aria-label"] === "기체 기수 방향"), undefined);
   Object.assign(values, { NoseX: .64, NoseY: .28 });
-  const nose = find(Menu(), n => n.props["aria-label"] === "Aircraft forward direction");
+  const nose = find(Menu(), n => n.props["aria-label"] === "기체 기수 방향");
   assert.equal(nose.props.style.left, "64%");
   assert.ok(Math.abs(parseFloat(nose.props.style.top) - 28) < .001);
   assert.equal(nose.props.children, "+");
   assert.ok(find(Menu(), n => n.props.style?.left === "72%" && n.props.style.top === "80%"));
   assert.ok(find(Menu(), n => n.props.style?.left === "25%" && n.props.style.top === "70%"));
-  assert.equal(find(Menu(), n => n.props.children === values.FlightHint), undefined);
+  assert.equal(textExists(Menu(), "W/S 출력"), false);
   const layers = new Set();
   const bind = Menu().ref;
   bind({parentElement: {classList: {add: name => layers.add(name), remove: name => layers.delete(name)}}});
@@ -98,8 +125,9 @@ test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async (
   Object.assign(values, { Hints: true, CityUI: true, Bank: 32, ExitPending: true });
   assert.ok(find(Menu(), n => n.props.style?.transform?.includes("rotate(-32deg)")));
   assert.ok(find(Menu(), n => n.props.children === "종료하려면 Esc를 한 번 더 누르세요"));
-  values.FlightHint = "I/K power · J/L yaw";
-  assert.ok(find(Menu(), n => n.props.children === values.FlightHint));
+  values.FlightHint = "I/K\nT/G\nJ/L\nA/D\nF\nL\nP";
+  assert.ok(textExists(Menu(), "I/K 출력"));
+  assert.ok(textExists(Menu(), "J/L 요"));
   const telemetry = (label) => find(Menu(), n => n.props["data-telemetry"] === label);
   values.Instruments = "3인칭   비행   231 km/h   AGL 642 m   출력 100%   실속 기준 130 km/h\n플랩 접힘   기어 전개   뱅크 -8°   발사 0";
   assert.equal(telemetry("THR").props.children, "100%");
@@ -151,7 +179,7 @@ test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async (
   assert.ok(find(bailHud(), n => n.props.children === "WASD 이동 · P 시점"));
   assert.equal(find(bailHud(), n => typeof n.props.children === "string" && n.props.children.includes("둘러보기")), undefined);
   assert.equal(telemetry("THR"), undefined);
-  assert.equal(find(Menu(), n => n.props["aria-label"] === "Viewport center"), undefined);
+  assert.equal(find(Menu(), n => n.props["aria-label"] === "화면 중앙"), undefined);
   Object.assign(values, { BailPhase: 2, BailThirdPerson: true });
   assert.ok(find(bailHud(), n => n.props.children === "낙하산 전개"));
   Object.assign(values, { BailPhase: 3, BailAltitude: 0 });
@@ -172,4 +200,124 @@ test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async (
   for (const name of Object.keys(values)) assert.ok(cs.includes('>(Group, "' + name + '",'));
   for (const name of actions) assert.ok(cs.includes('TriggerBinding(Group, "' + name + '",'));
   assert.match(cs, /manager\.gameMode == GameMode\.Game && !manager\.isGameLoading/);
+  assert.match(cs, /_notice.Update\("notice.landingFailed"\)/);
+  assert.match(cs, /_notice.Update\("notice.flightError"\)/);
+  const setting = fs.readFileSync(new URL("../../Setting.cs", import.meta.url), "utf8");
+  assert.ok(setting.includes('TakeoffHint => string.Join("\\n"'));
+  assert.ok(setting.includes('FlightHint => string.Join("\\n"'));
+  const controller = fs.readFileSync(new URL("../../FlightController.cs", import.meta.url), "utf8");
+  assert.ok(controller.includes('return "placement.noPoint"'));
+  assert.ok(controller.includes('FormattableString.Invariant($"placement.point|'));
+
+});
+
+test("all ten UI catalogs match keys and placeholders", () => {
+  const fallback = catalogs["en-US"];
+  const expectedKeys = Object.keys(fallback).sort();
+  const placeholders = str => [...str.matchAll(/\{(\d+)\}/g)].map(m=>m[1]).sort();
+  assert.equal(expectedKeys.length, 34);
+  for (const language of locales) {
+    const catalog = catalogs[language];
+    assert.deepEqual(Object.keys(catalog).sort(), expectedKeys, language);
+    for (const key of expectedKeys) {
+      assert.equal(typeof catalog[key], "string");
+      assert.ok(catalog[key].trim().length > 0, language + ":" + key);
+      assert.deepEqual(placeholders(catalog[key]), placeholders(fallback[key]), language + ":" + key);
+    }
+  }
+});
+
+test("compiled UI follows each active game locale and preserves remapped keys/ASCII instruments", async () => {
+  const ui = await import("../.test-build/RunwaySkylines.mjs");
+  const components = [];
+  ui.default({ append(slot, component) { components.push(component); } });
+  const Menu = components[1], Launcher = components[0];
+  const lines = root => React.Children.toArray(find(root, n=>n.type === "p").props.children).map(n=>n.props.children);
+  const lineWidth = value => Array.from(value).reduce((n,ch) => n + (ch.charCodeAt(0) > 127 ? 1 : .65), 0);
+  const noPlaceholders = root => assert.doesNotMatch(rendered(root), /\{\d+\}|RunwaySkylines\./);
+  const bailHud = () => {
+    const component = find(Menu(), n => typeof n.type === "function");
+    return component?.type(component.props);
+  };
+  for (const lang of [...locales, "zh-CN", "xx-XX"]) {
+    locale = lang;
+    const catalog = catalogs[lang === "zh-CN" ? "zh-HANS" : lang] ?? catalogs["en-US"];
+    Object.assign(values, {
+      Stage: 1, MenuOpen: true, ExitPending: false, Notice: "", Instruments: "placement.noPoint",
+      RotationKeys: "I/K", Hints: true, Feet: false, CityUI: true, BailPhase: 0, BailProgress: 0
+    });
+    assert.equal(Launcher().props.tooltipLabel, "Runway Skylines");
+    const preview = Menu();
+    assert.ok(find(preview, n => n.props["aria-label"] === catalog["menu.close"]));
+    for (const key of ["placement.title", "menu.hints", "menu.cityUI", "menu.flightDisplay", "menu.altitudeUnit", "menu.back"]) {
+      assert.ok(textExists(preview, catalog[key]), lang + " " + key);
+    }
+    assert.ok(textExists(preview, "I/K"));
+    const angle = /^(de|es|fr|pl|pt|ru)-/.test(lang) ? "2,5°" : "2.5°";
+    assert.ok(textExists(preview, angle), lang + " angle");
+    assert.ok(lines(preview).every(line => lineWidth(line) <= 16.001));
+    assert.ok(textExists(preview, "450"));
+    // No raw placement/notice protocol keys appear to players.
+    assert.equal(textExists(preview, "placement.noPoint"), false);
+    noPlaceholders(preview);
+    values.Instruments = "placement.point|042|123";
+    assert.ok(textExists(Menu(), "042°"));
+    assert.ok(textExists(Menu(), "123"));
+    assert.equal(textExists(Menu(), "placement.point"), false);
+    values.Notice = "notice.landingFailed";
+    assert.equal(textExists(Menu(), values.Notice), false);
+    values.Notice = "notice.flightError";
+    assert.equal(textExists(Menu(), values.Notice), false);
+    values.Notice = "";
+    Object.assign(values, { Stage: 2, TakeoffHint: "Ctrl+F12\nShift+F11\nAlt+F10" });
+    const ready = Menu();
+    assert.ok(button(ready, catalog["takeoff.button"]));
+    assert.ok(button(ready, catalog["menu.reposition"]));
+    assert.ok(textExists(ready, catalog["takeoff.title"]));
+    assert.ok(lines(ready).join(" ").includes("Ctrl+F12"));
+    assert.ok(lines(ready).join(" ").includes("Shift+F11"));
+    assert.ok(lines(ready).join(" ").includes("Alt+F10"));
+    assert.ok(lines(ready).every(line => lineWidth(line) <= 16.001));
+    noPlaceholders(ready);
+    Object.assign(values, {
+      Stage: 3, MenuOpen: false, NoseX: .5, NoseY: .5, ExitPending: true,
+      FlightHint: "I/K\nT/G\nQ/E\nA/D\nF\nL\nP",
+      Instruments: "3인칭   비행   231 km/h   AGL 642 m   WEP 110%   실속 기준 130 km/h\n플랩 접힘   기어 전개   뱅크 -8°   발사 0"
+    });
+    const flying = Menu();
+    assert.ok(textExists(flying, catalog["hint.exit"]));
+    assert.ok(textExists(flying, "I/K"));
+    for (const key of ["a11y.flightInstruments", "a11y.artificialHorizon", "a11y.viewportCenter", "a11y.forwardDirection"])
+      assert.ok(find(flying, n=>n.props["aria-label"] === catalog[key]), lang + ":" + key);
+    for (const [key, val] of [["THR","110% WEP"], ["SPD","231 km/h"], ["AGL","642 m"], ["STALL","130 km/h"], ["FLAPS","UP"], ["GEAR","DOWN"], ["BANK","-8 deg"], ["VIEW","3RD PERSON"], ["MODE","FLIGHT"]])
+      assert.equal(find(flying,n=>n.props["data-telemetry"]===key).props.children, val);
+    noPlaceholders(flying);
+    Object.assign(values, { BailPhase: 0, BailProgress: .5 });
+    const progress = bailHud();
+    assert.equal(progress.props["aria-label"], catalog["bailout.progressLabel"]);
+    assert.ok(textExists(progress, catalog["bailout.warning"]));
+    assert.ok(textExists(progress, /^(de|es|fr|pl|pt|ru)-/.test(lang) ? "1,5" : "1.5"));
+    noPlaceholders(progress);
+    Object.assign(values, { BailPhase: 1, BailAltitude: 100, BailThirdPerson: false, Feet: false });
+    assert.ok(textExists(bailHud(), catalog["bailout.freefall"]));
+    assert.ok(textExists(bailHud(), catalog["bailout.viewFirst"]));
+    assert.ok(textExists(bailHud(), "100 m"));
+    assert.ok(textExists(bailHud(), catalog["bailout.controls"]));
+    assert.ok(textExists(bailHud(), catalog["bailout.autoReturn"]));
+    assert.equal(find(Menu(), n=>n.props["data-telemetry"]==="THR"), undefined);
+    noPlaceholders(bailHud());
+    Object.assign(values, { BailPhase: 2, BailThirdPerson: true, Feet: true });
+    assert.ok(textExists(bailHud(), catalog["bailout.parachute"]));
+    assert.ok(textExists(bailHud(), catalog["bailout.viewThird"]));
+    assert.ok(textExists(bailHud(), "328 ft"));
+    values.BailPhase = 3;
+    assert.ok(textExists(bailHud(), catalog["bailout.landed"]));
+  }
+  // Explicit missing translation, even for a supported language, falls back to English.
+  locale = "ko-KR";
+  missingKey = "menu.back";
+  Object.assign(values, { Stage: 1, MenuOpen: true, BailPhase: 0 });
+  assert.ok(button(Menu(), catalogs["en-US"]["menu.back"]));
+  missingKey = null;
+  assert.deepEqual([...translatedKeys].sort(), Object.keys(catalogs["en-US"]).sort());
 });

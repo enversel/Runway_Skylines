@@ -1,0 +1,93 @@
+// Minimal CS2 API fixtures: exercise real SettingsLocale logic without game DLLs.
+using System;
+using System.Collections.Generic;
+namespace Colossal { public interface IDictionaryEntryError {} }
+namespace Colossal.Localization {
+    public interface IDictionarySource {
+        IEnumerable<KeyValuePair<string,string>> ReadEntries(IList<Colossal.IDictionaryEntryError> errors, Dictionary<string,int> indexes);
+        void Unload();
+    }
+    public class MemorySource : IDictionarySource {
+        readonly Dictionary<string,string> _texts;
+        public MemorySource(Dictionary<string,string> texts) { _texts = texts; }
+        public IEnumerable<KeyValuePair<string,string>> ReadEntries(IList<Colossal.IDictionaryEntryError> errors, Dictionary<string,int> indexes) => _texts;
+        public void Unload() {}
+    }
+    public class LocalizationManager {
+        public string[] GetSupportedLocales() => new[] { "en-US", "ko-KR", "zh-CN", "de-DE", "zh-HANT", "tr-TR" };
+        public Dictionary<string,Dictionary<string,string>> Registered = new Dictionary<string,Dictionary<string,string>>(StringComparer.OrdinalIgnoreCase);
+        public void AddSource(string locale, IDictionarySource source) {
+            if (!Registered.ContainsKey(locale)) Registered[locale] = new Dictionary<string,string>();
+            foreach (var item in source.ReadEntries(null,null)) Registered[locale].Add(item.Key,item.Value);
+        }
+    }
+}
+namespace Game.SceneFlow {
+    public class GameManager {
+        public static GameManager instance = new GameManager();
+        public Colossal.Localization.LocalizationManager localizationManager = new Colossal.Localization.LocalizationManager();
+    }
+}
+namespace RunwaySkylines {
+    public static class Mod {
+        public static Logger Log = new Logger();
+        public class Logger {
+            public void Info(string line) { Console.WriteLine(line); }
+            public void Error(string line) { Console.WriteLine(line); }
+        }
+    }
+    public class Setting {
+        public const string TabGeneral="General", GroupKeys="Keys", GroupAudio="Audio";
+        public string GetSettingsLocaleID() => "OPTIONS.PAGE";
+        public string GetOptionTabLocaleID(string s) => "OPTIONS.TAB."+s;
+        public string GetOptionGroupLocaleID(string s) => "OPTIONS.GROUP."+s;
+        public string GetBindingMapLocaleID() => "BINDING.MAP";
+        public string GetOptionLabelLocaleID(string s) => "OPTIONS.LABEL."+s;
+        public string GetOptionDescLocaleID(string s) => "OPTIONS.DESC."+s;
+        public string GetBindingKeyLocaleID(string s) => "BINDING.KEY."+s;
+        public string GetBindingKeyHintLocaleID(string s) => "BINDING.HINT."+s;
+        public int SoundVolumePercent, NarrationVolumePercent;
+        public bool ResetControls;
+        public const string ActionPowerUp = "RunwaySkylines.PowerUp"; public object PowerUpKey;
+        public const string ActionPowerDown = "RunwaySkylines.PowerDown"; public object PowerDownKey;
+        public const string ActionPitchDown = "RunwaySkylines.PitchDown"; public object PitchDownKey;
+        public const string ActionPitchUp = "RunwaySkylines.PitchUp"; public object PitchUpKey;
+        public const string ActionYawLeft = "RunwaySkylines.YawLeft"; public object YawLeftKey;
+        public const string ActionYawRight = "RunwaySkylines.YawRight"; public object YawRightKey;
+        public const string ActionRollLeft = "RunwaySkylines.RollLeft"; public object RollLeftKey;
+        public const string ActionRollRight = "RunwaySkylines.RollRight"; public object RollRightKey;
+        public const string ActionFlaps = "RunwaySkylines.Flaps"; public object FlapsKey;
+        public const string ActionGear = "RunwaySkylines.Gear"; public object GearKey;
+        public const string ActionView = "RunwaySkylines.View"; public object ViewKey;
+    }
+    internal static class Test {
+        static int checks;
+        static void Check(bool ok, string message) {
+            if (!ok) throw new Exception(message);
+            checks++;
+        }
+        static int Main() {
+            SettingsLocale.Register(new Setting());
+            var d = Game.SceneFlow.GameManager.instance.localizationManager.Registered;
+            Check(d.Count==13, "locale count: "+d.Count);
+            foreach (var (locale, texts) in d) {
+                Check(texts.Count==58, locale + " key count " + texts.Count);
+                Check(texts["OPTIONS.PAGE"]=="Runway Skylines", locale+" brand");
+                Check(texts["BINDING.KEY.RunwaySkylines.PowerUp"]==texts["OPTIONS.LABEL.PowerUpKey"], locale+" label");
+                Check(texts["BINDING.HINT.RunwaySkylines.PowerUp"]==texts["OPTIONS.LABEL.PowerUpKey"], locale+" hint");
+                Check(texts["RunwaySkylines.fixture.fallback"]=="English only", locale+" per-key fallback");
+                Check(texts["RunwaySkylines.fixture.blank"]=="English blank fallback", locale+" blank fallback");
+            }
+            Check(d["ko-KR"]["OPTIONS.LABEL.PowerUpKey"]=="출력 증가", "Korean preserved");
+            Check(d["de-DE"]["OPTIONS.LABEL.PowerUpKey"]=="Motorleistung erhöhen", "German");
+            Check(d["zh-CN"]["OPTIONS.LABEL.PowerUpKey"]=="增大功率", "Chinese alias options");
+            Check(d["zh-CN"]["RunwaySkylines.fixture.translated"]=="中文", "Chinese alias UI");
+            Check(d["zh-HANS"]["RunwaySkylines.fixture.translated"]=="中文", "CS2 Chinese ID");
+            Check(d["zh-HANT"]["RunwaySkylines.fixture.translated"]=="English", "no simplified variant for traditional");
+            Check(d["tr-TR"]["OPTIONS.LABEL.PowerUpKey"]=="Increase power", "unsupported native fallback");
+            Check(d["ko-KR"]["RunwaySkylines.fixture.translated"]=="한국어", "Korean UI");
+            Console.WriteLine(checks+" mocked localization checks passed");
+            return 0;
+        }
+    }
+}

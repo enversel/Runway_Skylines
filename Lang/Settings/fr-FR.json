@@ -1,0 +1,23 @@
+{
+  "settings.tab.General": "Général",
+  "settings.group.Keys": "Commandes de vol",
+  "settings.group.Audio": "Son",
+  "settings.SoundVolumePercent.label": "Volume des sons de vol (%)",
+  "settings.SoundVolumePercent.desc": "0 coupe le bruit du moteur et les effets de vol ; 100 conserve le volume d’origine.",
+  "settings.NarrationVolumePercent.label": "Volume des annonces et alertes (%)",
+  "settings.NarrationVolumePercent.desc": "Règle le volume des annonces de hauteur et des alertes vocales indépendamment des effets de vol.",
+  "settings.ResetControls.label": "Réinitialiser les commandes de vol",
+  "settings.ResetControls.desc": "Rétablit les raccourcis clavier par défaut.",
+  "settings.PowerUpKey.label": "Augmenter la puissance",
+  "settings.PowerDownKey.label": "Réduire la puissance",
+  "settings.PitchDownKey.label": "Piquer",
+  "settings.PitchUpKey.label": "Cabrer",
+  "settings.YawLeftKey.label": "Lacet à gauche / Rotation à gauche au placement",
+  "settings.YawRightKey.label": "Lacet à droite / Rotation à droite au placement",
+  "settings.RollLeftKey.label": "Roulis à gauche",
+  "settings.RollRightKey.label": "Roulis à droite",
+  "settings.FlapsKey.label": "Basculer les volets",
+  "settings.GearKey.label": "Rentrer/sortir le train d’atterrissage",
+  "settings.ViewKey.label": "Changer de vue",
+  "settings.remap.desc": "Modifie la touche de cette commande. Échap pour quitter, la souris et sa molette restent fixes."
+}

@@ -1,0 +1,23 @@
+{
+  "settings.tab.General": "General",
+  "settings.group.Keys": "Flight controls",
+  "settings.group.Audio": "Sound",
+  "settings.SoundVolumePercent.label": "Flight sound volume (%)",
+  "settings.SoundVolumePercent.desc": "0 mutes engine and flight effects; 100 keeps the original balance.",
+  "settings.NarrationVolumePercent.label": "Narration and warning volume (%)",
+  "settings.NarrationVolumePercent.desc": "Adjust altitude callouts and spoken warnings separately from flight effects.",
+  "settings.ResetControls.label": "Reset flight controls",
+  "settings.ResetControls.desc": "Restore the original keyboard controls.",
+  "settings.PowerUpKey.label": "Increase power",
+  "settings.PowerDownKey.label": "Decrease power",
+  "settings.PitchDownKey.label": "Pitch down",
+  "settings.PitchUpKey.label": "Pitch up",
+  "settings.YawLeftKey.label": "Yaw left / Placement left",
+  "settings.YawRightKey.label": "Yaw right / Placement right",
+  "settings.RollLeftKey.label": "Roll left",
+  "settings.RollRightKey.label": "Roll right",
+  "settings.FlapsKey.label": "Toggle flaps",
+  "settings.GearKey.label": "Toggle landing gear",
+  "settings.ViewKey.label": "Change camera view",
+  "settings.remap.desc": "Remap this control. Escape always exits; mouse and wheel controls stay fixed."
+}

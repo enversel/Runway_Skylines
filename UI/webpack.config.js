@@ -22,6 +22,7 @@ module.exports = (env = {}) => {
       "react-dom": "ReactDOM",
       "cs2/modding": "cs2/modding",
       "cs2/api": "cs2/api",
+      "cs2/l10n": "cs2/l10n",
       "cs2/ui": "cs2/ui"
     },
     module: {

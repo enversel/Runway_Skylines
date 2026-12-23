@@ -1,0 +1,23 @@
+{
+  "settings.tab.General": "常规",
+  "settings.group.Keys": "飞行操控",
+  "settings.group.Audio": "声音",
+  "settings.SoundVolumePercent.label": "飞行音效音量 (%)",
+  "settings.SoundVolumePercent.desc": "0 关闭发动机及飞行音效，100 保持原始音量。",
+  "settings.NarrationVolumePercent.label": "语音播报和警报音量 (%)",
+  "settings.NarrationVolumePercent.desc": "独立于飞行音效调节高度播报和语音警告的音量。",
+  "settings.ResetControls.label": "重置飞行操控",
+  "settings.ResetControls.desc": "恢复默认飞行按键设置。",
+  "settings.PowerUpKey.label": "增大功率",
+  "settings.PowerDownKey.label": "减小功率",
+  "settings.PitchDownKey.label": "压低机头",
+  "settings.PitchUpKey.label": "抬高机头",
+  "settings.YawLeftKey.label": "向左偏航 / 放置时左转",
+  "settings.YawRightKey.label": "向右偏航 / 放置时右转",
+  "settings.RollLeftKey.label": "向左滚转",
+  "settings.RollRightKey.label": "向右滚转",
+  "settings.FlapsKey.label": "切换襟翼",
+  "settings.GearKey.label": "收放起落架",
+  "settings.ViewKey.label": "切换视角",
+  "settings.remap.desc": "更改此操作的按键。Esc 退出、鼠标和滚轮操作保持不变。"
+}

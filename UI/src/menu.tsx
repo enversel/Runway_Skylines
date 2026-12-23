@@ -9,6 +9,7 @@ import {
 import { BailoutHud } from "./bailout";
 import { toolbarIcon } from "./toolbar-icon";
 import styles from "./menu.module.css";
+import { useText } from "./text";
 
 export function RunwayLauncher() {
   const open = useValue(menuOpen$);
@@ -28,7 +29,7 @@ function displayLabel(labels: Record<string, string>, raw: string) {
 }
 
 // Keep the existing game telemetry binding backward-compatible.
-function flightReadout(instruments: string) {
+function flightReadout(instruments: string, label: string) {
   const parsed = /^(\S+)\s+(\S+)\s+(-?\d+)\s*km\/h\s+AGL\s+(-?\d+\s*(?:m|ft))\s+(WEP|출력)\s+(\d+)%\s+실속 기준\s+(\d+)\s*km\/h\s+플랩\s+(\S+)\s+기어\s+(\S+)\s+뱅크\s+(-?\d+)°/u.exec(instruments.trim());
   const rows = parsed ? [
     ["THR", parsed[6] + "%" + (parsed[5] === "WEP" ? " WEP" : "")],
@@ -43,7 +44,7 @@ function flightReadout(instruments: string) {
   ] : [];
   const wep = parsed != null && (parsed[5] === "WEP" || Number(parsed[6]) > 100);
   return (
-    <div className={styles.readout} aria-label="Flight instruments">
+    <div className={styles.readout} aria-label={label}>
       {rows.map(([label, value]) => (
         <div className={styles.instrumentRow} key={label}>
           <span className={styles.instrumentLabel}>{label}</span>
@@ -65,10 +66,11 @@ function isolateFlightHud(hud: HTMLDivElement | null) {
 
 // Cohtml can lay out Korean text differently from desktop HTML; keep each
 // short line within the card even if automatic wrapping is unavailable.
-function panelLines(text: string) {
-  const limit = 16;
+function panelLines(text: string, limit = 16, protect: string[] = []) {
   const width = (ch: string) => ch.charCodeAt(0) > 127 ? 1 : .65;
   const lines: string[] = [];
+  const keyTokens = protect.filter(key => key && Array.from(key).reduce((n,ch)=>n+width(ch),0) <= limit)
+    .sort((a,b) => b.length - a.length);
   let line = "", used = 0;
   for (const word of text.trim().split(/\s+/u)) {
     const wordWidth = Array.from(word).reduce((n, ch) => n + width(ch), 0);
@@ -76,18 +78,55 @@ function panelLines(text: string) {
       lines.push(line); line = ""; used = 0;
     }
     if (line) { line += " "; used += .65; }
-    for (const ch of Array.from(word)) {
-      if (line && used + width(ch) > limit) {
+    for (let index = 0; index < word.length;) {
+      // CJK translations can attach a key label to adjacent text without
+      // spaces. Avoid splitting a remapped shortcut across lines.
+      const token = keyTokens.find(key => word.startsWith(key, index))
+        ?? String.fromCodePoint(word.codePointAt(index)!);
+      const tokenWidth = Array.from(token).reduce((n,ch)=>n+width(ch),0);
+      if (line && used + tokenWidth > limit) {
         lines.push(line); line = ""; used = 0;
       }
-      line += ch; used += width(ch);
+      line += token; used += tokenWidth;
+      index += token.length;
     }
   }
   if (line) lines.push(line);
   return lines.map((part, index) => <span className={styles.introLine} key={index}>{part}</span>);
 }
 
+// Keep the original single help line when it fits; longer languages wrap
+// at separators rather than in the middle of key combinations.
+function hintLines(text: string) {
+  const width = (value: string) => Array.from(value).reduce((n, ch) =>
+    n + (ch.charCodeAt(0) > 127 ? 1 : .65), 0);
+  const lines: string[] = [];
+  let line = "";
+  for (const hint of text.split(" · ")) {
+    const next = line ? line + " · " + hint : hint;
+    if (line && width(next) > 95) { lines.push(line); line = hint; }
+    else line = next;
+  }
+  if (line) lines.push(line);
+  return lines.length === 1 ? lines[0] : lines.map((part, index) =>
+    <span className={styles.hintLine} key={index}>{part}</span>);
+}
+
+// Translation occurs at the display boundary. The game may still publish the
+// previous phase's telemetry for one frame; do not expose that internal payload.
+function placementReadout(value: string, t: ReturnType<typeof useText>["t"]) {
+  if (value === "placement.noPoint") return t("placement.noPoint");
+  const match = /^placement\.point\|([0-9]{3})\|(-?\d+)$/.exec(value);
+  return match ? t("placement.point", match[1], Number(match[2])) : "";
+}
+
+function hintArgs(value: string, fallback: string[]) {
+  const parts = value.split("\n");
+  return parts.length === fallback.length ? parts : fallback;
+}
+
 export function RunwayMenu() {
+  const { t } = useText();
   const open = useValue(menuOpen$);
   const stage = useValue(stage$);
   const instruments = useValue(instruments$);
@@ -97,30 +136,36 @@ export function RunwayMenu() {
   const seated = useValue(bailPhase$) === BailPhase.Seated;
   const cityUI = useValue(cityUI$), hints = useValue(hints$), feet = useValue(feet$);
   const bank = useValue(bank$), exitPending = useValue(exitPending$);
-  const exitPrompt = exitPending && <div className={styles.exitPrompt}>종료하려면 Esc를 한 번 더 누르세요</div>;
+  const exitPrompt = exitPending && <div className={styles.exitPrompt}>{t("hint.exit")}</div>;
   const tracers = useValue(tracers$);
   const flightHint = useValue(flightHint$), rotationKeys = useValue(rotationKeys$), takeoffHint = useValue(takeoffHint$);
+  const controls = t("hint.flight", ...hintArgs(flightHint, ["W/S", "T/G", "Q/E", "A/D", "F", "L", "P"]));
+  const takeoffArgs = hintArgs(takeoffHint, ["W", "T", "S"]);
+  const takeoff = t("takeoff.instructions", ...takeoffArgs);
+  const noticeText = notice === "notice.landingFailed" ? t("notice.landingFailed")
+    : notice === "notice.flightError" ? t("notice.flightError") : "";
+  const placementText = placementReadout(instruments, t);
   if (stage === Stage.Flying) {
     return (
       <div ref={cityUI ? undefined : isolateFlightHud} className={styles.overlay + " " + styles.flightHud} onContextMenu={e => e.preventDefault()}>
         {exitPrompt}
         <BailoutHud />
         {seated && <>
-        {flightReadout(instruments)}
-        <div aria-label="Artificial horizon" className={styles.horizon}
+        {flightReadout(instruments, t("a11y.flightInstruments"))}
+        <div aria-label={t("a11y.artificialHorizon")} className={styles.horizon}
           style={{ transform: "translate(-50%, -50%) rotate(" + (-bank) + "deg)" }}>
           <div className={styles.wing} /><div className={styles.wing} />
         </div>
-        <div className={styles.centerDot} aria-label="Viewport center" />
+        <div className={styles.centerDot} aria-label={t("a11y.viewportCenter")} />
         {nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1 &&
-          <div className={styles.sight} aria-label="Aircraft forward direction"
+          <div className={styles.sight} aria-label={t("a11y.forwardDirection")}
             style={{ left: (nx * 100) + "%", top: (ny * 100) + "%" }}>+</div>}
         <div className={styles.aim} style={{ left: (50 + x * 22) + "%", top: (50 - y * 30) + "%" }} />
         {tracers && tracers.split(" ").map((point, index) => {
           const [u, v] = point.split(",").map(Number);
           return <div key={index} className={styles.tracer} style={{ left: u / 10 + "%", top: v / 10 + "%" }} />;
         })}
-        {hints && <div className={styles.keys}>{flightHint}</div>}
+        {hints && <div className={styles.keys}>{hintLines(controls)}</div>}
         </>}
       </div>
     );
@@ -138,38 +183,38 @@ export function RunwayMenu() {
             <div className={styles.kicker}>RUNWAY / SKYLINES</div>
             <h2 className={styles.title}>Spitfire Mk Ia</h2>
           </div>
-          <button className={styles.close} onClick={closeMenu} aria-label="닫기 / Close">×</button>
+          <button className={styles.close} onClick={closeMenu} aria-label={t("menu.close")}>×</button>
         </header>
-        {notice && <div className={styles.notice}>{panelLines(notice)}</div>}
+        {noticeText && <div className={styles.notice}>{panelLines(noticeText)}</div>}
         {stage === Stage.Preview && <div className={styles.card}>
-          <div className={styles.cardTitle}>이륙 지점 선택</div>
-          <p className={styles.intro}>{panelLines("평탄한 지면에 기체를 놓으세요. " + rotationKeys + "로 45°, Shift+휠로 2.5°씩 회전하고 좌클릭으로 확정합니다.")}</p>
-          <div className={styles.badge}>노란 경로 450 m · 장애물은 직접 확인하세요</div>
+          <div className={styles.cardTitle}>{t("placement.title")}</div>
+          <p className={styles.intro}>{panelLines(t("placement.instructions", rotationKeys, 45, 2.5), 16, [rotationKeys])}</p>
+          <div className={styles.badge}>{panelLines(t("placement.badge", 450), 23)}</div>
         </div>}
         {stage === Stage.Placed && <div className={styles.card}>
-          <div className={styles.cardTitle}>이륙 준비 완료</div>
-          <p className={styles.intro}>{panelLines(takeoffHint)}</p>
-          <button className={styles.launch} onClick={startFlight}>이륙 / Take off</button>
-          <button className={styles.back} onClick={reposition}>다시 배치</button>
+          <div className={styles.cardTitle}>{t("takeoff.title")}</div>
+          <p className={styles.intro}>{panelLines(takeoff, 16, takeoffArgs)}</p>
+          <button className={styles.launch} onClick={startFlight}>{t("takeoff.button")}</button>
+          <button className={styles.back} onClick={reposition}>{t("menu.reposition")}</button>
         </div>}
         {(stage === Stage.Preview || stage === Stage.Placed) && <div className={styles.options}>
-          <div className={styles.kicker}>비행 화면</div>
+          <div className={styles.kicker}>{t("menu.flightDisplay")}</div>
           <button className={styles.option} role="checkbox" aria-checked={cityUI} onClick={toggleCityUI}>
-            CS2 기본 UI <span className={styles.check}>{cityUI ? "✓" : ""}</span>
+            {t("menu.cityUI")} <span className={styles.check}>{cityUI ? "✓" : ""}</span>
           </button>
           <button className={styles.option} role="checkbox" aria-checked={hints} onClick={toggleHints}>
-            조작법 표시 <span className={styles.check}>{hints ? "✓" : ""}</span>
+            {t("menu.hints")} <span className={styles.check}>{hints ? "✓" : ""}</span>
           </button>
-          <div className={styles.option} role="radiogroup" aria-label="HUD 고도 단위">
-            HUD 고도 단위
+          <div className={styles.option} role="radiogroup" aria-label={t("menu.altitudeUnit")}>
+            <span className={styles.optionLabel}>{t("menu.altitudeUnit")}</span>
             <div className={styles.units}>
               <button role="radio" aria-checked={!feet} onClick={useMeterUnit}>m</button>
               <button role="radio" aria-checked={feet} onClick={useFeetUnit}>ft</button>
             </div>
           </div>
         </div>}
-        {instruments && <div className={styles.notice}>{instruments}</div>}
-        <button className={styles.back} onClick={closeMenu}>도시로 돌아가기 / Back to city</button>
+        {placementText && <div className={styles.notice}>{panelLines(placementText)}</div>}
+        <button className={styles.back} onClick={closeMenu}>{t("menu.back")}</button>
       </section>
     </div>
   );

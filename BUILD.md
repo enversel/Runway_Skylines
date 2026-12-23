@@ -8,6 +8,7 @@ Runway Skylines v0.1.0은 개발용 자유비행 프로토타입입니다. PDX �
 
 ```powershell
 dotnet run --project .\Tests\FlightTests.csproj -c Release
+node Tests/verify_settings_localization.cjs
 Set-Location .\UI
 npm.cmd ci --ignore-scripts
 npm.cmd test
@@ -128,3 +129,10 @@ Get-Content -LiteralPath $log -Tail 100
 - 평소 3인칭에서는 노란 원(희망 방향), 흰색 + (기체 방향), 화면 중앙 점이 직진 상태에서 겹치는지 확인합니다. 마우스로 작은 좌우/상하 변경을 주고 기체가 따라간 뒤 세 표시가 다시 수렴해야 합니다. C를 누르고 둘러볼 때는 콕핏 중심을 유지하며, C를 놓으면 정상 3인칭 방향으로 돌아와야 합니다.
 - C를 누른 상태에서 마우스로 시야만 이동하고 A/D, Q/E, T/G로 기체를 각각 조종합니다. 마우스 이동만으로 기체가 조종되면 안 됩니다. W/S, F, L 및 P는 기존대로 작동해야 합니다.
 - A/D 또는 마우스로 좌우 게임 선회 시 두 주익의 바깥쪽 에일러론이 서로 반대로 움직이는지 확인합니다. 기존 플랩·기어·러더·꼬리 엘리베이터도 확인합니다.
+
+
+### 현지화 확인
+- CS2 게임 언어를 한국어, 영어, 독일어, 일본어, 간체 중국어 등으로 바꿔 실행합니다. 게임에서 언어 전환에 재시작이 필요하면 재시작합니다.
+- 설정 → Mods → Runway Skylines에서 그룹명·키 11개·두 음량 슬라이더와 설명이 선택 언어와 맞는지 확인합니다.
+- 배치/확정 카드, 재배치 및 복귀 버튼, 키 변경 후 안내, 비행 중 종료 안내, J 3초 카운트다운, 낙하 UI의 현지화와 줄바꿈을 확인합니다. 다른 언어의 HUD는 기존 영문 ASCII 계기를 그대로 유지하며 영어 음성도 변경되지 않습니다.
+- 로그에 `Runway Skylines locale Settings/...` 및 `Runway Skylines locale UI/...` 카탈로그 로드 메시지가 있는지 확인합니다. 자세한 용어와 지원 언어는 [현지화 문서](docs/LOCALIZATION.md)를 참고하세요.

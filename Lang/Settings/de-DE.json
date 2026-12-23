@@ -1,0 +1,23 @@
+{
+  "settings.tab.General": "Allgemein",
+  "settings.group.Keys": "Flugsteuerung",
+  "settings.group.Audio": "Ton",
+  "settings.SoundVolumePercent.label": "Lautstärke der Fluggeräusche (%)",
+  "settings.SoundVolumePercent.desc": "0 schaltet Motor- und Fluggeräusche stumm; 100 behält die ursprüngliche Lautstärke bei.",
+  "settings.NarrationVolumePercent.label": "Lautstärke der Ansagen und Warnungen (%)",
+  "settings.NarrationVolumePercent.desc": "Lautstärke der Höhenansagen und Sprachwarnungen unabhängig von den Fluggeräuschen einstellen.",
+  "settings.ResetControls.label": "Flugsteuerung zurücksetzen",
+  "settings.ResetControls.desc": "Standard-Tastenbelegung der Flugsteuerung wiederherstellen.",
+  "settings.PowerUpKey.label": "Motorleistung erhöhen",
+  "settings.PowerDownKey.label": "Motorleistung verringern",
+  "settings.PitchDownKey.label": "Nase senken",
+  "settings.PitchUpKey.label": "Nase heben",
+  "settings.YawLeftKey.label": "Nach links gieren / Platzierung links drehen",
+  "settings.YawRightKey.label": "Nach rechts gieren / Platzierung rechts drehen",
+  "settings.RollLeftKey.label": "Nach links rollen",
+  "settings.RollRightKey.label": "Nach rechts rollen",
+  "settings.FlapsKey.label": "Landeklappen umschalten",
+  "settings.GearKey.label": "Fahrwerk ein-/ausfahren",
+  "settings.ViewKey.label": "Kameraperspektive wechseln",
+  "settings.remap.desc": "Tastenbelegung ändern. Esc zum Beenden sowie Maus- und Mausradsteuerung sind fest vorgegeben."
+}

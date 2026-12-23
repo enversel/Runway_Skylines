@@ -505,9 +505,9 @@ namespace RunwaySkylines
         {
             if (Session == null)
             {
-                if (!Setup.Point.HasValue) return "지면 위로 커서를 이동하세요.";
+                if (!Setup.Point.HasValue) return "placement.noPoint";
                 float heading = (Setup.Heading * Mathf.Rad2Deg + 360) % 360;
-                return $"방위 {heading:000}°   지면 {Setup.Point.Value.Y:F0} m";
+                return FormattableString.Invariant($"placement.point|{heading:000}|{Setup.Point.Value.Y:F0}");
             }
             var plane = Session.Plane;
             var pilot = Session.Pilot;
@@ -515,13 +515,12 @@ namespace RunwaySkylines
             float stall = FlightModel.StallSpeed(p.Y, plane.Motion.Flap) * 3.6f;
             string mode = pilot.Looking ? "둘러보기" : plane.Grounded ? "지상" : plane.Stalled ? "실속" : "비행";
             float agl = p.Y - SurfaceReference(p);
-            string altitude = feet ? $"{agl / .3048f:F0} ft" : $"{agl:F0} m";
+            string altitude = feet ? FormattableString.Invariant($"{agl / .3048f:F0} ft") : FormattableString.Invariant($"{agl:F0} m");
             string Extension(float fraction) => fraction >= .999f ? "전개" : fraction <= .001f ? "접힘" : "작동";
             string power = pilot.Throttle > 1 ? "WEP" : "출력";
-            return $"{(pilot.ThirdPerson ? "3인칭" : "1인칭")}   {mode}   {plane.Speed * 3.6f:F0} km/h   AGL {altitude}   " +
-                $"{power} {pilot.Throttle * 100:F0}%   실속 기준 {stall:F0} km/h\n" +
-                $"플랩 {Extension(plane.Motion.Flap)}   기어 {Extension(plane.Motion.Gear)}   " +
-                $"뱅크 {plane.Bank * Mathf.Rad2Deg:F0}°   발사 {Session.Bursts}";
+            // Legacy telemetry tokens are internal protocol values, not UI strings.
+            // Keep them invariant for the compact ASCII HUD parser across all locales.
+            return FormattableString.Invariant($"{(pilot.ThirdPerson ? "3인칭" : "1인칭")}   {mode}   {plane.Speed * 3.6f:F0} km/h   AGL {altitude}   {power} {pilot.Throttle * 100:F0}%   실속 기준 {stall:F0} km/h\n플랩 {Extension(plane.Motion.Flap)}   기어 {Extension(plane.Motion.Gear)}   뱅크 {plane.Bank * Mathf.Rad2Deg:F0}°   발사 {Session.Bursts}");
         }
 
         public string TracerPoints()

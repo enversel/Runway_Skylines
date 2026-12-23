@@ -16,6 +16,9 @@
     <Reference Include="Colossal.Core"><Private>false</Private></Reference>
     <Reference Include="Colossal.IO.AssetDatabase"><Private>false</Private></Reference>
     <Reference Include="Colossal.Localization"><Private>false</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><Private>false</Private></Reference>
+    <EmbeddedResource Include="Lang/Settings/*.json" LogicalName="RunwaySkylines.Lang.Settings.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Lang/UI/*.json" LogicalName="RunwaySkylines.Lang.UI.%(Filename)%(Extension)" />
     <Reference Include="Unity.Entities"><Private>false</Private></Reference>
     <Reference Include="Unity.Collections"><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><Private>false</Private></Reference>

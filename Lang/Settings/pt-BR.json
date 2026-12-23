@@ -1,0 +1,23 @@
+{
+  "settings.tab.General": "Geral",
+  "settings.group.Keys": "Controles de voo",
+  "settings.group.Audio": "Som",
+  "settings.SoundVolumePercent.label": "Volume dos sons de voo (%)",
+  "settings.SoundVolumePercent.desc": "0 silencia o motor e os efeitos sonoros de voo; 100 mantém o volume original.",
+  "settings.NarrationVolumePercent.label": "Volume da narração e dos alertas (%)",
+  "settings.NarrationVolumePercent.desc": "Ajusta o volume dos avisos de altura e dos alertas de voz separadamente dos efeitos de voo.",
+  "settings.ResetControls.label": "Restaurar controles de voo",
+  "settings.ResetControls.desc": "Restaura a configuração original das teclas de voo.",
+  "settings.PowerUpKey.label": "Aumentar potência",
+  "settings.PowerDownKey.label": "Reduzir potência",
+  "settings.PitchDownKey.label": "Baixar o nariz",
+  "settings.PitchUpKey.label": "Levantar o nariz",
+  "settings.YawLeftKey.label": "Guinada à esquerda / Girar posicionamento à esquerda",
+  "settings.YawRightKey.label": "Guinada à direita / Girar posicionamento à direita",
+  "settings.RollLeftKey.label": "Rolagem à esquerda",
+  "settings.RollRightKey.label": "Rolagem à direita",
+  "settings.FlapsKey.label": "Alternar flapes",
+  "settings.GearKey.label": "Recolher/baixar trem de pouso",
+  "settings.ViewKey.label": "Alternar visão da câmera",
+  "settings.remap.desc": "Altera a tecla deste controle. Esc para sair e os controles do mouse e da rolagem permanecem fixos."
+}

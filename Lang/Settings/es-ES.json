@@ -1,0 +1,23 @@
+{
+  "settings.tab.General": "General",
+  "settings.group.Keys": "Controles de vuelo",
+  "settings.group.Audio": "Sonido",
+  "settings.SoundVolumePercent.label": "Volumen de los sonidos de vuelo (%)",
+  "settings.SoundVolumePercent.desc": "0 silencia el motor y los efectos de vuelo; 100 conserva el volumen original.",
+  "settings.NarrationVolumePercent.label": "Volumen de avisos de voz y alertas (%)",
+  "settings.NarrationVolumePercent.desc": "Ajusta el volumen de los avisos de altura y las alertas de voz por separado de los efectos de vuelo.",
+  "settings.ResetControls.label": "Restablecer controles de vuelo",
+  "settings.ResetControls.desc": "Restaura la asignación de teclas original.",
+  "settings.PowerUpKey.label": "Aumentar potencia",
+  "settings.PowerDownKey.label": "Reducir potencia",
+  "settings.PitchDownKey.label": "Bajar el morro",
+  "settings.PitchUpKey.label": "Subir el morro",
+  "settings.YawLeftKey.label": "Guiñada a la izquierda / Girar posición a la izquierda",
+  "settings.YawRightKey.label": "Guiñada a la derecha / Girar posición a la derecha",
+  "settings.RollLeftKey.label": "Alabeo a la izquierda",
+  "settings.RollRightKey.label": "Alabeo a la derecha",
+  "settings.FlapsKey.label": "Alternar flaps",
+  "settings.GearKey.label": "Alternar tren de aterrizaje",
+  "settings.ViewKey.label": "Cambiar vista de cámara",
+  "settings.remap.desc": "Cambia la tecla de este control. Esc para salir, el ratón y la rueda conservan sus funciones."
+}

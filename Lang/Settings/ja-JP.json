@@ -1,0 +1,23 @@
+{
+  "settings.tab.General": "一般",
+  "settings.group.Keys": "飛行操作",
+  "settings.group.Audio": "サウンド",
+  "settings.SoundVolumePercent.label": "飛行音量 (%)",
+  "settings.SoundVolumePercent.desc": "0でエンジン音と飛行効果音を消音し、100で元の音量を維持します。",
+  "settings.NarrationVolumePercent.label": "音声案内・警報音量 (%)",
+  "settings.NarrationVolumePercent.desc": "高度コールアウトと音声警報の音量を飛行効果音とは別に調整します。",
+  "settings.ResetControls.label": "飛行操作を初期化",
+  "settings.ResetControls.desc": "飛行操作のキー割り当てを初期設定に戻します。",
+  "settings.PowerUpKey.label": "出力を上げる",
+  "settings.PowerDownKey.label": "出力を下げる",
+  "settings.PitchDownKey.label": "機首を下げる",
+  "settings.PitchUpKey.label": "機首を上げる",
+  "settings.YawLeftKey.label": "左ヨー / 配置時に左回転",
+  "settings.YawRightKey.label": "右ヨー / 配置時に右回転",
+  "settings.RollLeftKey.label": "左ロール",
+  "settings.RollRightKey.label": "右ロール",
+  "settings.FlapsKey.label": "フラップ切り替え",
+  "settings.GearKey.label": "降着装置の格納・展開",
+  "settings.ViewKey.label": "視点切り替え",
+  "settings.remap.desc": "この操作のキーを変更します。Escによる終了、マウスとホイールの操作は固定です。"
+}
