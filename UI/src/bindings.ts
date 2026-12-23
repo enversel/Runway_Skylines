@@ -11,7 +11,7 @@ export const notice$ = bindValue<string>(group, "Notice", "");
 export const aimX$ = bindValue<number>(group, "AimX", 0);
 export const aimY$ = bindValue<number>(group, "AimY", 0);
 export const tracers$ = bindValue<string>(group, "Tracers", "");
-export const flightHint$ = bindValue<string>(group, "FlightHint", "W/S 출력 · T/G 피치 · Q/E 요 · A/D 롤 · F 플랩 · L 기어 · P 시점 · 좌클릭 발사 · 우클릭 둘러보기 · Esc 두 번 종료");
+export const flightHint$ = bindValue<string>(group, "FlightHint", "W/S 출력 · T/G 피치 · Q/E 요 · A/D 롤 · F 플랩 · L 기어 · P 시점 · 좌클릭 발사 · C 유지 둘러보기 · Esc 두 번 종료");
 export const takeoffHint$ = bindValue<string>(group, "TakeoffHint", "W로 가속하고 실속 기준 속도를 넘으면 T 또는 마우스로 기수를 올리세요. S는 감속과 지상 제동입니다.");
 export const rotationKeys$ = bindValue<string>(group, "RotationKeys", "Q/E");
 export const place = () => trigger(group, "Place");

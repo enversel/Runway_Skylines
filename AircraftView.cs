@@ -20,7 +20,8 @@ namespace RunwaySkylines
         private Transform _elevator, _rudder, _flapL, _flapR;
         private readonly Transform[] _needles = new Transform[5];
         private Material _blur;
-        private GameObject _disc;
+        private GameObject _disc, _canopy;
+        private bool _canopyReady;
         private Mesh _outline;
 
         private T Own<T>(T item) where T : Object
@@ -160,9 +161,9 @@ namespace RunwaySkylines
                     _right = Part("StrutR");
                     var glassShader = Shader.Find("HDRP/Lit") ?? Shader.Find("HDRP/Unlit");
                     var glass = glassShader != null ? Own(new Material(glassShader)) : null;
-                    if (glass != null) AircraftMaterials.Glass(glass);
-                    var canopy = ReadPart(reader, "Canopy", glass, _highBody, true, false);
-                    if (glass == null) canopy.SetActive(false);
+                    _canopyReady = AircraftMaterials.Glass(glass);
+                    _canopy = ReadPart(reader, "Canopy", glass, _highBody, true, false);
+                    _canopy.SetActive(false); // only external view uses the neutral, transparent pane
                     _wheelL = Part("WheelL");
                     _wheelR = Part("WheelR");
                     _wheelL.SetParent(_left, true);
@@ -182,7 +183,10 @@ namespace RunwaySkylines
                         vertices += mesh.vertexCount;
                         indices += mesh.GetIndexCount(0);
                     }
-                    if (glassShader != null) CreateDisc(glassShader);
+                    var blurShader = Shader.Find("HDRP/Unlit");
+                    if (blurShader != null) CreateDisc(blurShader);
+                    Mod.Log.Info($"Aircraft transparency: canopy={(_canopyReady ? "validated, external only" : "clear frame-only fallback")}, " +
+                        $"propeller={(_disc != null ? "validated unlit exposure" : "rotating blade fallback")}.");
                     Mod.Log.Info($"Player aircraft RSM4: {vertices} vertices, {indices / 3} triangles (gear included), " +
                         $"atlas {texture.width}x{texture.height}, mask {mask.width}x{mask.height}, " +
                         $"paint={paint.shader.name}, shadowPass={paint.FindPass("ShadowCaster") >= 0}, glass={glassShader?.name ?? "unavailable"}.");
@@ -234,43 +238,52 @@ namespace RunwaySkylines
             _path.SetActive(false);
         }
 
-        // Integrate the blades over a revolution. A radial alpha profile preserves
-        // the clear centre and the narrow painted tip band even at low frame rates.
+        // Three soft swept blade trails rather than a solid disc. The gaps in
+        // the mesh also prevent a completely black circle if a build strips a
+        // transparent shader variant. If validation fails, keep rotating blades.
         private void CreateDisc(Shader shader)
         {
             _blur = Own(new Material(shader));
-            AircraftMaterials.Glass(_blur);
-            if (_blur.HasProperty("_Smoothness")) _blur.SetFloat("_Smoothness", .12f);
-            if (_blur.HasProperty("_EnableBlendModePreserveSpecularLighting"))
-                _blur.SetFloat("_EnableBlendModePreserveSpecularLighting", 0);
-            var profile = Own(new Texture2D(128, 1, TextureFormat.RGBA32, false));
+            var profile = Own(new Texture2D(128, 32, TextureFormat.RGBA32, false));
             profile.wrapMode = TextureWrapMode.Clamp;
-            for (int i = 0; i < 128; i++)
+            profile.filterMode = FilterMode.Bilinear;
+            for (int y = 0; y < 32; ++y)
             {
-                float r = i / 127f;
-                Color color = r > .935f ? new Color(1,.73f,.2f) : new Color(.12f,.11f,.10f);
-                color.a = Mathf.Min(1, .17f / (.25f + r)) * Mathf.Clamp01((1-r)*35);
-                profile.SetPixel(i, 0, color);
+                float angle = y / 31f;
+                float sweepFade = Mathf.Sin(angle * Mathf.PI);
+                for (int i = 0; i < 128; ++i)
+                {
+                    float r = i / 127f;
+                    Color color = r > .935f ? new Color(1,.75f,.30f) : new Color(.30f,.29f,.27f);
+                    float radialFade = Mathf.Clamp01(r * 11) * Mathf.Clamp01((1-r) * 35);
+                    color.a = .22f * radialFade * sweepFade;
+                    profile.SetPixel(i, y, color);
+                }
             }
             profile.Apply(false, true);
-            _blur.SetTexture(_blur.HasProperty("_BaseColorMap") ? "_BaseColorMap" : "_UnlitColorMap", profile);
-            const int count = 96;
-            var points = new Vector3[2*(count+1)];
+            _blur.SetTexture("_UnlitColorMap", profile);
+            if (!AircraftMaterials.PropellerBlur(_blur)) return;
+            const int trails = 3, segments = 16;
+            var points = new Vector3[trails * 2 * (segments+1)];
             var uv = new Vector2[points.Length];
-            var indices = new int[count*6];
-            for (int i = 0; i <= count; ++i)
+            var indices = new int[trails * segments * 6];
+            for (int trail = 0; trail < trails; ++trail)
             {
-                float a = 2 * Mathf.PI * i / count;
-                var axis = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0);
-                int k = i * 2;
-                points[k] = axis * .27f;
-                points[k+1] = axis * 1.45f;
-                uv[k] = new Vector2(0, .5f);
-                uv[k+1] = new Vector2(1, .5f);
-                if (i == count) break;
-                int j = 6*i;
-                indices[j] = k; indices[j+1] = k+1; indices[j+2] = k+2;
-                indices[j+3] = k+2; indices[j+4] = k+1; indices[j+5] = k+3;
+                for (int i = 0; i <= segments; ++i)
+                {
+                    float t = i / (float)segments;
+                    float a = 2 * Mathf.PI * trail / trails + (t - .5f) * 65f * Mathf.Deg2Rad;
+                    var axis = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0);
+                    int k = 2 * (trail * (segments+1) + i);
+                    points[k] = axis * .27f;
+                    points[k+1] = axis * 1.45f;
+                    uv[k] = new Vector2(0, t);
+                    uv[k+1] = new Vector2(1, t);
+                    if (i == segments) break;
+                    int j = 6 * (trail * segments + i);
+                    indices[j] = k; indices[j+1] = k+1; indices[j+2] = k+2;
+                    indices[j+3] = k+2; indices[j+4] = k+1; indices[j+5] = k+3;
+                }
             }
             var mesh = Own(new Mesh { name = "Propeller exposure" });
             mesh.vertices = points;
@@ -280,6 +293,7 @@ namespace RunwaySkylines
             _disc = MakeObject("PropellerDisc", mesh, _blur, false);
             _disc.transform.SetParent(_highBody.transform, false);
             _disc.transform.localPosition = _spinner.localPosition;
+            _disc.SetActive(false);
         }
 
         private static void Fold(Transform leg, float side, float folded)
@@ -296,6 +310,10 @@ namespace RunwaySkylines
             LoadHighDetail();
             _highBody.transform.SetPositionAndRotation(position, rotation);
             _highBody.SetActive(true);
+            // Perfectly clear glass in pilot view: retain the frame/instruments
+            // but omit just the separated optical pane. This avoids the game's
+            // near-camera transparent compositing and screen-space block artifacts.
+            _canopy.SetActive(_canopyReady && pilot.ThirdPerson);
             var m = plane.Motion;
             float folded = Mathf.SmoothStep(1, 0, m.Gear);
             Fold(_left, 1, folded);
@@ -312,8 +330,8 @@ namespace RunwaySkylines
             {
                 _blades.gameObject.SetActive(m.Blur < .62f);
                 _disc.SetActive(m.Blur > .01f);
-                _blur.SetColor(_blur.HasProperty("_BaseColor") ? "_BaseColor" : "_UnlitColor",
-                    new Color(1,1,1,m.Blur));
+                _disc.transform.localRotation = _blades.localRotation;
+                _blur.SetColor("_UnlitColor", new Color(1,1,1,m.Blur));
             }
             // Top row from pilot left to right: km/h, altitude, power, climb, bank.
             Needle(4, plane.Speed * 3.6f / 700);

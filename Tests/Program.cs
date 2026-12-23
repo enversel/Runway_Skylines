@@ -139,9 +139,9 @@ internal static class Program
             Roll = 1, Fire = true, ToggleGear = true, ToggleFlaps = true, ChangeView = true
         }, Flat);
         Check(pilot.LookAngles.Length() > .5f && pilot.Aim == Vector2.Zero && pilot.Throttle < 1.1f && pilot.Throttle > 1f &&
-            pilot.GearDown && !pilot.Flaps && !pilot.ThirdPerson && session.Bursts == 0 &&
-            pilot.Yaw == 0 && pilot.Roll == 0 && pilot.Pitch == 0, "free look locks controls and firing");
-        session.Advance(.02f, new PilotInput { Mouse = Vector2.One }, Flat);
+            !pilot.GearDown && pilot.Flaps && pilot.ThirdPerson && session.Bursts == 0 &&
+            pilot.Yaw == 0 && pilot.Roll == 0 && pilot.Pitch == 0, "free look locks steering but permits ordinary non-steering controls");
+        session.Advance(.02f, new PilotInput { Mouse = Vector2.One, ToggleGear = true, ToggleFlaps = true, ChangeView = true }, Flat);
         Check(pilot.LookAngles == Vector2.Zero && pilot.Aim == Vector2.Zero, "no release jump");
         for (int i = 0; i < 60; i++) session.Advance(.1f, new PilotInput { Power = -1 }, Flat);
         Check(pilot.Throttle == 0 && pilot.Brake && session.Plane.Speed == 0, "S idle and braking without reverse");
@@ -530,6 +530,51 @@ internal static class Program
             "sloping deck interpolates its actual height");
     }
 
+    private static void FocusLookChecks()
+    {
+        var look = new FocusLookInput();
+        Check(!look.Sample(true, true) && !look.Sample(true, false),
+            "initial stale held C cannot suppress flight controls");
+        Check(!look.Sample(false, false) && look.Sample(true, true) && look.Sample(true, false),
+            "fresh press after release enters look and hold keeps it");
+        look.Reset();
+        Check(!look.Sample(true, true) && !look.Sample(true, false),
+            "focus interruption clears looking even with a stale held C");
+        Check(!look.Sample(false, false) && !look.Sample(true, false),
+            "resume requires a fresh look press, not delayed held state");
+        Check(!look.Sample(false, false) && look.Sample(true, true) && !look.Sample(false, false),
+            "fresh C after focus recovery can look and release normally");
+        var pilot = new Controls();
+        var plane = new FlightModel(Vector3.Zero, 0);
+        pilot.Sample(new PilotInput { Mouse = new Vector2(.2f, .1f), Aspect = 1 });
+        pilot.Target.Track(plane, false, false);
+        Check(pilot.Aim.Length() > 0, "mouse steers before C");
+        pilot.Sample(new PilotInput { Look = look.Sample(true, true), Mouse = Vector2.One,
+            Pitch = 1, Yaw = -1, Roll = 1, ToggleGear = true, ToggleFlaps = true, ChangeView = true });
+        Check(pilot.Looking && pilot.LookAngles.Length() > 0 && pilot.Aim == Vector2.Zero &&
+            pilot.Pitch == 0 && pilot.Yaw == 0 && pilot.Roll == 0, "C look neutralizes steering and drops pending target");
+        Check(!pilot.GearDown && pilot.Flaps && pilot.ThirdPerson, "C permits gear/flaps/view");
+        for (int i = 0; i < 240; i++) pilot.Tick(1);
+        Check(pilot.Throttle == 1.10f, "C permits power increase and boost");
+        pilot.Tick(0);
+        Check(pilot.Throttle < 1.10f && pilot.Throttle > 1f, "C permits boost recovery");
+        for (int i = 0; i < 240; i++) pilot.Tick(-1);
+        Check(pilot.Throttle == 0 && pilot.Brake, "C permits power decrease and ground brake");
+        pilot.Sample(new PilotInput { Look = look.Sample(false, false), Mouse = Vector2.One });
+        Check(!pilot.Looking && pilot.LookAngles == Vector2.Zero && pilot.Aim == Vector2.Zero,
+            "C release restores view without steering jump");
+        pilot.Sample(new PilotInput { Mouse = new Vector2(.1f, 0), Aspect = 1 });
+        pilot.Target.Track(plane, false, false);
+        Check(pilot.Aim.X > 0, "mouse steering resumes on frame after C release");
+        pilot.Sample(new PilotInput { Look = look.Sample(true, true) });
+        Check(pilot.Looking, "look starts before focus interruption");
+        look.Reset();
+        pilot.Sample(new PilotInput { Look = look.Sample(true, false), Pitch = 1, Yaw = -1, Power = 1 });
+        pilot.Tick(1);
+        Check(!pilot.Looking && pilot.Pitch == 1 && pilot.Yaw == -1 && pilot.Throttle > 0,
+            "keyboard controls resume even while the previous look button state stays held");
+    }
+
     private static void MotionChecks()
     {
         var exit = new ExitGesture();
@@ -576,6 +621,7 @@ internal static class Program
     public static void Main()
     {
         MotionChecks();
+        FocusLookChecks();
         CheckAircraft();
         CheckPlayerAircraft();
         Placement();

@@ -35,7 +35,9 @@ namespace RunwaySkylines
         private readonly FlightAudio _audio = new FlightAudio();
         private readonly FlightCallouts _callouts = new FlightCallouts();
         private readonly FlightCalloutAudio _calloutAudio = new FlightCalloutAudio();
-        private readonly ExitGesture _exit = new ExitGesture();
+        private ExitGesture _exit = new ExitGesture();
+        private readonly FocusLookInput _lookInput = new FocusLookInput();
+        private bool _focusInterrupted, _reportedCityTextFocus;
         private Camera _cockpitCamera;
         private float _nearClip;
         public bool Suspended { get; private set; }
@@ -77,6 +79,9 @@ namespace RunwaySkylines
             Setup = new Takeoff(_cameras.activeCamera.transform.eulerAngles.y * Mathf.Deg2Rad);
             _barrier = InputManager.instance.CreateGlobalBarrier("RunwaySkylines.Flight");
             _barrier.blocked = true;
+            // A quick Alt+Tab can happen while the UI system is not updating.
+            // Record the interruption even if both Update calls see a focused window.
+            Application.focusChanged += OnApplicationFocusChanged;
             _aircraft.Create();
         }
 
@@ -99,6 +104,7 @@ namespace RunwaySkylines
         private void AttachCamera()
         {
             _armed = false;
+            _lookInput.Reset();
             InputManager.instance.hideCursor = true;
             _cameras.activeCameraController = _view;
             _view.inputEnabled = false;
@@ -131,14 +137,26 @@ namespace RunwaySkylines
             camera.zoom = Mathf.Clamp(camera.zoom * ZoomFactor(wheel, 1.18f), range.min, range.max);
         }
 
-        public bool Suspend()
+        private void OnApplicationFocusChanged(bool focused)
+        {
+            // Only set a flag in the event. Audio/camera operations stay in the
+            // normal UI-system update/stop paths and their exception handling.
+            if (!focused) _focusInterrupted = true;
+        }
+
+        public bool Suspend(string reason = "UI system paused")
         {
             if (!Suspended)
             {
+                Mod.Log.Info($"Runway Skylines flight input suspended ({reason}).");
                 _audio.Suspend(true);
                 _calloutAudio.Suspend(true);
                 RestoreClip();
                 _armed = false;
+                _lookInput.Reset();
+                _exit = new ExitGesture();
+                _exitUntil = 0;
+                ExitPending = false;
                 Suspended = true;
             }
             return true;
@@ -158,9 +176,19 @@ namespace RunwaySkylines
             if (_frame == Time.frameCount) return true;
             _frame = Time.frameCount;
             double clock = Time.realtimeSinceStartupAsDouble;
+            if (_focusInterrupted)
+            {
+                _focusInterrupted = false;
+                Suspend("window focus changed");
+            }
             ExitPending = clock < _exitUntil;
-            if (!Application.isFocused || kb == null)
-                return Suspend();
+            if (!Application.isFocused)
+                return Suspend("window unfocused");
+            // Unity disables or resets some input devices while unfocused, then
+            // asynchronously synchronizes them on return. Do not sample them
+            // until ready or force changes to the city's global input devices.
+            if (kb == null || !kb.enabled)
+                return Suspend("keyboard unavailable");
             if (kb.escapeKey.wasPressedThisFrame)
             {
                 if (_exit.Press(clock)) return false;
@@ -168,16 +196,19 @@ namespace RunwaySkylines
                 ExitPending = true;
             }
 
-            if (mouse == null || _cameras.activeCamera == null || InputManager.instance == null)
-                return Suspend();
+            if (mouse == null || !mouse.enabled)
+                return Suspend("mouse unavailable");
+            if (_cameras.activeCamera == null || InputManager.instance == null)
+                return Suspend("camera/input manager unavailable");
             var expected = _ownsCamera ? _view : _previous;
             if (!ReferenceEquals(_cameras.activeCameraController, expected))
             {
                 // Let capture/photo controllers finish. Reclaim only our original gameplay camera.
                 if (!_ownsCamera || !ReferenceEquals(_cameras.activeCameraController, _previous))
-                    return Suspend();
+                    return Suspend("another camera owns the view");
+                Suspend("reclaiming gameplay camera");
                 AttachCamera();
-                if (_cameras.activeCamera == null) return Suspend();
+                if (_cameras.activeCamera == null) return Suspend("camera unavailable after reclaim");
             }
             if (_ownsCamera && (Suspended || Cursor.lockState != CursorLockMode.Locked || Cursor.visible))
             {
@@ -185,6 +216,7 @@ namespace RunwaySkylines
                 Cursor.lockState = CursorLockMode.Locked;
                 Cursor.visible = false;
                 _armed = false;
+                _lookInput.Reset();
             }
             bool resuming = Suspended;
             if (resuming)
@@ -192,6 +224,7 @@ namespace RunwaySkylines
                 _audio.Suspend(false);
                 _calloutAudio.Suspend(false);
                 Suspended = false;
+                Mod.Log.Info($"Runway Skylines flight input resumed: stage={Setup.Stage}, keyboardEnabled={kb.enabled}, mouseEnabled={mouse.enabled}, cityTextFocus={InputManager.instance.hasInputFieldFocus}, lookKeyHeld={kb.cKey.isPressed}.");
             }
             _heights = _terrain.GetHeightData();
             float wheel = mouse.scroll.ReadValue().y;
@@ -245,7 +278,18 @@ namespace RunwaySkylines
 
             // Ignore the click which launched the session and the cursor lock's first delta.
             var delta = mouse.delta.ReadValue() / Mathf.Max(1, Screen.height);
-            var flightKb = im != null && !im.hasInputFieldFocus ? kb : null;
+            // Placement still defers to actual city text fields. In active flight,
+            // we own the locked camera and the global gameplay-input barrier.
+            // Cohtml may leave its city text-focus flag set after Alt+Tab; using
+            // that unrelated flag here can null every flight key indefinitely.
+            if (_ownsCamera && im != null && im.hasInputFieldFocus && !_reportedCityTextFocus)
+            {
+                _reportedCityTextFocus = true;
+                Mod.Log.Info("Runway Skylines flight input: city text focus ignored while the flight camera is owned.");
+            }
+            var flightKb = _ownsCamera && !resuming ? kb : null;
+            bool look = _lookInput.Sample(kb.cKey.isPressed,
+                !resuming && kb.cKey.wasPressedThisFrame);
             var input = new PilotInput {
                 Aspect = (float)Screen.width / Mathf.Max(1, Screen.height),
                 Mouse = _armed ? new System.Numerics.Vector2(delta.x, delta.y) : default,
@@ -256,7 +300,7 @@ namespace RunwaySkylines
                 ToggleFlaps = Setting.Pressed(flightKb, FlightKey.Flaps, true),
                 ToggleGear = Setting.Pressed(flightKb, FlightKey.Gear, true),
                 ChangeView = Setting.Pressed(flightKb, FlightKey.View, true),
-                Look = mouse.rightButton.isPressed,
+                Look = look,
                 Fire = _armed && (mouse.leftButton.isPressed || mouse.leftButton.wasPressedThisFrame)
             };
             if (!mouse.leftButton.isPressed) _armed = true;
@@ -374,6 +418,7 @@ namespace RunwaySkylines
         public void Dispose()
         {
             if (!Active) return;
+            Application.focusChanged -= OnApplicationFocusChanged;
             try
             {
                 RestoreClip();

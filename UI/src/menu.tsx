@@ -62,6 +62,30 @@ function isolateFlightHud(hud: HTMLDivElement | null) {
   gameLayer?.classList.add(styles.hideCity);
 }
 
+// Cohtml can lay out Korean text differently from desktop HTML; keep each
+// short line within the card even if automatic wrapping is unavailable.
+function panelLines(text: string) {
+  const limit = 16;
+  const width = (ch: string) => ch.charCodeAt(0) > 127 ? 1 : .65;
+  const lines: string[] = [];
+  let line = "", used = 0;
+  for (const word of text.trim().split(/\s+/u)) {
+    const wordWidth = Array.from(word).reduce((n, ch) => n + width(ch), 0);
+    if (line && used + .65 + wordWidth > limit) {
+      lines.push(line); line = ""; used = 0;
+    }
+    if (line) { line += " "; used += .65; }
+    for (const ch of Array.from(word)) {
+      if (line && used + width(ch) > limit) {
+        lines.push(line); line = ""; used = 0;
+      }
+      line += ch; used += width(ch);
+    }
+  }
+  if (line) lines.push(line);
+  return lines.map((part, index) => <span className={styles.introLine} key={index}>{part}</span>);
+}
+
 export function RunwayMenu() {
   const open = useValue(menuOpen$);
   const stage = useValue(stage$);
@@ -107,15 +131,15 @@ export function RunwayMenu() {
           </div>
           <button className={styles.close} onClick={closeMenu} aria-label="닫기 / Close">×</button>
         </header>
-        {notice && <div className={styles.notice}>{notice}</div>}
+        {notice && <div className={styles.notice}>{panelLines(notice)}</div>}
         {stage === Stage.Preview && <div className={styles.card}>
           <div className={styles.cardTitle}>이륙 지점 선택</div>
-          <p className={styles.intro}>평탄한 지면에 기체를 놓으세요. {rotationKeys}로 45°, Shift+휠로 2.5°씩 회전하고 좌클릭으로 확정합니다.</p>
+          <p className={styles.intro}>{panelLines("평탄한 지면에 기체를 놓으세요. " + rotationKeys + "로 45°, Shift+휠로 2.5°씩 회전하고 좌클릭으로 확정합니다.")}</p>
           <div className={styles.badge}>노란 경로 450 m · 장애물은 직접 확인하세요</div>
         </div>}
         {stage === Stage.Placed && <div className={styles.card}>
           <div className={styles.cardTitle}>이륙 준비 완료</div>
-          <p className={styles.intro}>{takeoffHint}</p>
+          <p className={styles.intro}>{panelLines(takeoffHint)}</p>
           <button className={styles.launch} onClick={startFlight}>이륙 / Take off</button>
           <button className={styles.back} onClick={reposition}>다시 배치</button>
         </div>}

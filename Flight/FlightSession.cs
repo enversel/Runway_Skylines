@@ -34,24 +34,24 @@ namespace RunwaySkylines.Flight
         {
             bool leavingLook = Looking && !input.Look;
             Looking = input.Look;
+            if (input.ChangeView) ThirdPerson = !ThirdPerson;
+            if (input.ToggleFlaps) Flaps = !Flaps;
+            if (input.ToggleGear) GearDown = !GearDown;
             if (Looking)
             {
                 LookAngles = Vector2.Clamp(LookAngles + input.Mouse * 3.2f,
                     new Vector2(-(float)PI, -1.48f), new Vector2((float)PI, 1.48f));
                 Target.Reset();
                 Yaw = Pitch = Roll = 0;
-                Brake = Firing = false;
+                Firing = false;
                 return;
             }
             LookAngles = Vector2.Zero;
             if (!leavingLook) Target.Move(input.Mouse, input.Aspect);
-            if (input.ChangeView) ThirdPerson = !ThirdPerson;
             Yaw = input.Yaw;
             Pitch = input.Pitch;
             Roll = input.Roll;
             Firing = input.Fire;
-            if (input.ToggleFlaps) Flaps = !Flaps;
-            if (input.ToggleGear) GearDown = !GearDown;
         }
 
         private void RecoverThrottle()
@@ -63,11 +63,6 @@ namespace RunwaySkylines.Flight
 
         public void Tick(float power)
         {
-            if (Looking)
-            {
-                if (power <= 0) RecoverThrottle();
-                return;
-            }
             if (power == 0) RecoverThrottle();
             else Throttle = Limit(Throttle + power * .55f * FlightModel.StepSeconds, 0, 1.10f);
             Brake = power < 0 && Throttle == 0;

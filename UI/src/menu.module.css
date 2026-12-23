@@ -28,10 +28,11 @@
 }
 .close:hover { background-color: #456680; }
 .badge { margin-top: 12rem; font-size: 11rem; color: #ffd28b; font-weight: bold; }
-.intro { margin: 10rem 0 12rem; line-height: 1.4; }
-.card { margin-top: 12rem; border: 1rem solid #476580; background-color: #20384e; padding: 12rem; border-radius: 6rem; }
+.intro { margin: 10rem 0 12rem; line-height: 1.4; display: block; width: 100%; min-width: 0; max-width: 100%; text-align: left; white-space: normal; }
+.introLine { display: block; width: 100%; min-width: 0; max-width: 100%; text-align: left; white-space: normal; word-break: break-all; overflow-wrap: anywhere; }
+.card { box-sizing: border-box; min-width: 0; width: 100%; margin-top: 12rem; border: 1rem solid #476580; background-color: #20384e; padding: 12rem; border-radius: 6rem; }
 .cardTitle { font-size: 16rem; font-weight: bold; }
-.notice { margin: 12rem 0; font-size: 12rem; line-height: 1.4; color: #b8c8d6; }
+.notice { width: 100%; min-width: 0; max-width: 100%; text-align: left; white-space: normal; margin: 12rem 0; font-size: 12rem; line-height: 1.4; color: #b8c8d6; }
 .back {
   margin-top: 8rem; width: 100%; padding: 10rem 4rem; color: #fff; border: 0; border-radius: 5rem;
   background-color: #296ea1; font-size: 13rem; cursor: pointer;

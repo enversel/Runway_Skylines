@@ -181,15 +181,16 @@ namespace RunwaySkylines
                         if (!ModifierPressed(kb, modifier.m_Path)) return false;
             }
             var control = Control(kb, path);
-            // Escape remains the fixed emergency exit even if assigned in options.
-            if (control == null || control == kb.escapeKey) return false;
+            // Escape and C remain fixed controls even if assigned in options.
+            if (control == null || control == kb.escapeKey || control == kb.cKey) return false;
             return down ? control.wasPressedThisFrame : control.isPressed;
         }
 
         private static string Label(string path)
         {
             string name = KeyPath(path);
-            if (name.Length == 0 || name.Equals("escape", StringComparison.OrdinalIgnoreCase)) return "-";
+            if (name.Length == 0 || name.Equals("escape", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("c", StringComparison.OrdinalIgnoreCase)) return "-";
             var key = Control(Keyboard.current, path);
             return (key?.displayName ?? name).ToUpperInvariant();
         }
@@ -217,6 +218,6 @@ namespace RunwaySkylines
             Pair(FlightKey.YawLeft, FlightKey.YawRight) + " 요 · " +
             Pair(FlightKey.RollLeft, FlightKey.RollRight) + " 롤 · " +
             KeyLabel(FlightKey.Flaps) + " 플랩 · " + KeyLabel(FlightKey.Gear) + " 기어 · " +
-            KeyLabel(FlightKey.View) + " 시점 · 좌클릭 발사 · 우클릭 둘러보기 · Esc 두 번 종료";
+            KeyLabel(FlightKey.View) + " 시점 · 좌클릭 발사 · C 유지 둘러보기 · Esc 두 번 종료";
     }
 }

@@ -48,13 +48,23 @@ test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async (
   assert.equal(Launcher().props.selected, true);
   assert.equal(button(Menu(), "이륙 / Take off"), undefined);
   values.RotationKeys = "J/K";
-  assert.ok(find(Menu(), n => n.type === "p" && React.Children.toArray(n.props.children).includes("J/K")));
+  const introLines = () => React.Children.toArray(find(Menu(), n => n.type === "p").props.children).map(n => n.props.children);
+  assert.ok(introLines().join(" ").includes("J/K"));
+  assert.ok(introLines().length > 1);
+  const lineWidth = value => Array.from(value).reduce((n, ch) => n + (ch.charCodeAt(0) > 127 ? 1 : .65), 0);
+  assert.ok(introLines().every(line => lineWidth(line) <= 16.001));
+  assert.equal(introLines().join(" "), "평탄한 지면에 기체를 놓으세요. J/K로 45°, Shift+휠로 2.5°씩 회전하고 좌클릭으로 확정합니다.");
+  values.RotationKeys = "VeryLongRemappedKeyboardKeyName/AnotherLongRemappedKeyName";
+  assert.ok(introLines().every(line => lineWidth(line) <= 16.001));
   const map = find(Menu(), n => n.props.onMouseDown);
   map.props.onMouseDown({button: 2});
   map.props.onMouseDown({button: 0});
   values.Stage = 2;
   values.TakeoffHint = "I/J/K custom takeoff";
-  assert.ok(find(Menu(), n => n.type === "p" && n.props.children === values.TakeoffHint));
+  assert.equal(introLines().join(" "), values.TakeoffHint);
+  values.TakeoffHint = "W로 가속하고 실속 기준 속도를 넘으면 T 또는 마우스로 기수를 올리세요. S는 감속과 지상 제동입니다.";
+  assert.equal(introLines().join(" "), values.TakeoffHint);
+  assert.ok(introLines().every(line => lineWidth(line) <= 16.001));
   assert.equal(find(Menu(), n => n.props.onMouseDown), undefined);
   const controls = (role, label) => find(Menu(), n => n.props.role === role &&
     React.Children.toArray(n.props.children).some(x => typeof x === "string" && x.trim() === label));
