@@ -79,6 +79,13 @@ test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async (
   button(Menu(), "다시 배치").props.onClick();
   button(Menu(), "이륙 / Take off").props.onClick();
   Object.assign(values, { MenuOpen: false, Stage: 3, AimX: 1, AimY: -1, Tracers: "250,700 750,700" });
+  assert.ok(find(Menu(), n => n.props["aria-label"] === "Viewport center"));
+  assert.equal(find(Menu(), n => n.props["aria-label"] === "Aircraft forward direction"), undefined);
+  Object.assign(values, { NoseX: .64, NoseY: .28 });
+  const nose = find(Menu(), n => n.props["aria-label"] === "Aircraft forward direction");
+  assert.equal(nose.props.style.left, "64%");
+  assert.ok(Math.abs(parseFloat(nose.props.style.top) - 28) < .001);
+  assert.equal(nose.props.children, "+");
   assert.ok(find(Menu(), n => n.props.style?.left === "72%" && n.props.style.top === "80%"));
   assert.ok(find(Menu(), n => n.props.style?.left === "25%" && n.props.style.top === "70%"));
   assert.equal(find(Menu(), n => n.props.children === values.FlightHint), undefined);
@@ -128,6 +135,25 @@ test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async (
   assert.match(telemetry("THR").props.className, /runway_wep_/);
   values.Instruments = values.Instruments.replace("WEP 110%", "WEP 100%");
   assert.match(telemetry("THR").props.className, /runway_wep_/);
+  // Bailout component has a hold-to-confirm progress state, and hides aircraft HUD
+  // in both descent views. The nested functional component is evaluated with mock hooks.
+  const bailHud = () => {
+    const component = find(Menu(), n => typeof n.type === "function");
+    return component?.type(component.props);
+  };
+  Object.assign(values, { BailPhase: 0, BailProgress: .5 });
+  assert.ok(find(bailHud(), n => n.props.style?.width === "50%"));
+  Object.assign(values, { BailPhase: 0, BailProgress: 0 });
+  assert.equal(bailHud(), null);
+  Object.assign(values, { BailPhase: 1, BailAltitude: 500, BailThirdPerson: false });
+  assert.ok(find(bailHud(), n => n.props.children === "자유낙하"));
+  assert.equal(telemetry("THR"), undefined);
+  assert.equal(find(Menu(), n => n.props["aria-label"] === "Viewport center"), undefined);
+  Object.assign(values, { BailPhase: 2, BailThirdPerson: true });
+  assert.ok(find(bailHud(), n => n.props.children === "낙하산 전개"));
+  Object.assign(values, { BailPhase: 3, BailAltitude: 0 });
+  assert.ok(find(bailHud(), n => n.props.children === "착지 완료"));
+  values.BailPhase = 0;
   // On entry the C# HUD may still have an empty value for a frame.
   values.Instruments = "";
   assert.equal(telemetry("THR"), undefined);

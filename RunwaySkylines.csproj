@@ -19,6 +19,8 @@
     <Reference Include="Unity.Entities"><Private>false</Private></Reference>
     <Reference Include="Unity.Collections"><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><Private>false</Private></Reference>
+    <EmbeddedResource Include="Assets/PilotFreefall.obj.gz" LogicalName="RunwaySkylines.PilotFreefall" />
+    <EmbeddedResource Include="Assets/PilotParachute.obj.gz" LogicalName="RunwaySkylines.PilotParachute" />
     <EmbeddedResource Include="Assets/Spitfire.bytes" LogicalName="RunwaySkylines.Spitfire" />
     <EmbeddedResource Include="Assets/SpitfireHigh.bytes" LogicalName="RunwaySkylines.SpitfireHigh" />
     <Reference Include="UnityEngine.AudioModule"><Private>false</Private></Reference>

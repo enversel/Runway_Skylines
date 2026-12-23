@@ -12,6 +12,7 @@ namespace RunwaySkylines.Flight
         public float Aspect;
         public float Yaw, Pitch, Roll, Power;
         public bool ToggleFlaps, ToggleGear, Fire, Look, ChangeView;
+        public bool BailHeld;
     }
 
     public sealed class Controls
@@ -24,7 +25,7 @@ namespace RunwaySkylines.Flight
         public bool GearDown { get; private set; } = true;
         public bool Brake { get; private set; }
         public bool Looking { get; private set; }
-        public bool ThirdPerson { get; private set; }
+        public bool ThirdPerson { get; private set; } = true;
         public bool Firing { get; private set; }
         public float Yaw { get; private set; }
         public float Pitch { get; private set; }
@@ -82,6 +83,7 @@ namespace RunwaySkylines.Flight
         private bool _pendingShot;
         public FlightModel Plane { get; }
         public Controls Pilot { get; } = new Controls();
+        public PilotBailout Bailout { get; } = new PilotBailout();
         public Tracer[] Tracers { get; } = new Tracer[24];
         public int Bursts { get; private set; }
 
@@ -92,6 +94,11 @@ namespace RunwaySkylines.Flight
 
         public void Advance(float seconds, PilotInput input, Func<float, float, float> terrain, LandingSurfaces surfaces = null)
         {
+            if (Bailout.Hold(seconds, input.BailHeld, Plane, Pilot.ThirdPerson))
+            {
+                Bailout.Advance(seconds, input, terrain, surfaces);
+                return;
+            }
             Pilot.Sample(input);
             // A press can start and end between two physics ticks on high refresh rate displays.
             if (Pilot.Looking) _pendingShot = false;

@@ -24,7 +24,7 @@ namespace RunwaySkylines
         private readonly HashSet<Entity> _seen = new HashSet<Entity>();
         private float2 _min, _max;
         private float _refreshAt = -1;
-        private bool _warned;
+        private bool _warned, _reportedLanes;
         private readonly CrossSection[] _endSections = new CrossSection[4];
         private int _endCount;
         public LandingSurfaces Surfaces { get; } = new LandingSurfaces();
@@ -82,16 +82,26 @@ namespace RunwaySkylines
             using var hits = new NativeList<Entity>(32, Allocator.Temp);
             var iterator = new Iterator { Bounds = new Bounds2(_min, _max), Hits = hits };
             tree.Iterate(ref iterator);
+            int laneStrips = 0;
             for (int i = 0; i < hits.Length; i++)
             {
                 Entity e = hits[i];
                 if (!_seen.Add(e) || !_em.HasComponent<Edge>(e) || !_em.HasComponent<Road>(e) ||
-                    _em.HasComponent<Owner>(e) || _em.HasComponent<Temp>(e) || _em.HasComponent<Deleted>(e) ||
-                    !_em.HasComponent<EdgeGeometry>(e) || !_em.HasComponent<Composition>(e)) continue;
+                    _em.HasComponent<Temp>(e) || _em.HasComponent<Deleted>(e) ||
+                    !_em.HasComponent<Composition>(e)) continue;
                 var comp = _em.GetComponentData<Composition>(e).m_Edge;
                 if (comp == Entity.Null || !_em.HasComponent<NetCompositionData>(comp)) continue;
                 var flags = _em.GetComponentData<NetCompositionData>(comp).m_Flags.m_General;
                 if ((flags & CompositionFlags.General.Tunnel) != 0) continue;
+                // CarLane curves describe the path on which the game actually
+                // moves cars, including graded/elevated approaches. Use their
+                // measured lane width as additional supporting surface; some
+                // rendered edge boundaries follow a retaining wall, not its deck.
+                int lanes = AddCarLanes(e);
+                laneStrips += lanes;
+                // An owned road may be a building's hidden network. Include
+                // only its actual live car-lane strips, not the whole footprint.
+                if (_em.HasComponent<Owner>(e) || !_em.HasComponent<EdgeGeometry>(e)) continue;
                 var geometry = _em.GetComponentData<EdgeGeometry>(e);
                 _endCount = 0;
                 Add(geometry.m_Start.m_Left, geometry.m_Start.m_Right);
@@ -106,6 +116,35 @@ namespace RunwaySkylines
                     FillNode(Convert(curve.d));
                 }
             }
+            if (!_reportedLanes && laneStrips > 0)
+            {
+                _reportedLanes = true;
+                Mod.Log.Info($"Runway Skylines road support: {laneStrips} live car-lane curves, {Surfaces.Count} surface triangles.");
+            }
+        }
+
+        private int AddCarLanes(Entity edge)
+        {
+            if (!_em.HasBuffer<Game.Net.SubLane>(edge)) return 0;
+            var lanes = _em.GetBuffer<Game.Net.SubLane>(edge, true);
+            int count = 0;
+            for (int i = 0; i < lanes.Length; i++)
+            {
+                Entity lane = lanes[i].m_SubLane;
+                if (!_em.HasComponent<Game.Net.CarLane>(lane) || !_em.HasComponent<Curve>(lane) ||
+                    !_em.HasComponent<PrefabRef>(lane) || _em.HasComponent<Temp>(lane) ||
+                    _em.HasComponent<Deleted>(lane)) continue;
+                Entity prefab = _em.GetComponentData<PrefabRef>(lane).m_Prefab;
+                if (!_em.HasComponent<NetLaneData>(prefab)) continue;
+                float width = _em.GetComponentData<NetLaneData>(prefab).m_Width;
+                if (!math.isfinite(width) || width < .5f || width > 16f) continue;
+                var curve = _em.GetComponentData<Curve>(lane).m_Bezier;
+                int before = Surfaces.Count;
+                Surfaces.AddRoadLane(Convert(curve.a), Convert(curve.b),
+                    Convert(curve.c), Convert(curve.d), width);
+                if (Surfaces.Count > before) count++;
+            }
+            return count;
         }
 
         private readonly struct CrossSection

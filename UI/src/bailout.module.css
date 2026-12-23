@@ -1,0 +1,19 @@
+.progress, .status {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px 20px;
+  border-radius: 6px;
+  color: #ffffff;
+  background-color: rgba(14, 25, 37, .88);
+}
+.progress { top: 30%; width: 280px; border: 1px solid #e94c4c; }
+.warning { font-weight: bold; color: #ff9292; font-size: 18px; }
+.track { width: 100%; height: 8px; margin: 10px 0; background-color: #293341; }
+.bar { background-color: #ff6868; height: 8px; }
+.count { font-size: 13px; color: #e9e9e9; }
+.status { top: 5%; border: 1px solid #6298b5; font-size: 15px; }
+.title { color: #a0deff; font-weight: bold; margin-bottom: 4px; }

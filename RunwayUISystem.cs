@@ -16,9 +16,12 @@ namespace RunwaySkylines
         private const string Group = "RunwaySkylines";
         private ValueBinding<bool> _menuOpen, _cityUI, _hints, _feet, _exitPending;
         private ValueBinding<float> _bank;
+        private ValueBinding<float> _bailProgress, _bailAltitude;
+        private ValueBinding<int> _bailPhase;
+        private ValueBinding<bool> _bailThirdPerson;
         private ValueBinding<int> _stage;
         private ValueBinding<string> _instruments, _tracers, _notice, _flightHint, _rotationKeys, _takeoffHint;
-        private ValueBinding<float> _aimX, _aimY;
+        private ValueBinding<float> _aimX, _aimY, _noseX, _noseY;
         private FlightController _flight;
 
         [Preserve]
@@ -31,6 +34,10 @@ namespace RunwaySkylines
             AddBinding(_feet = new ValueBinding<bool>(Group, "Feet", false));
             AddBinding(_exitPending = new ValueBinding<bool>(Group, "ExitPending", false));
             AddBinding(_bank = new ValueBinding<float>(Group, "Bank", 0f));
+            AddBinding(_bailProgress = new ValueBinding<float>(Group, "BailProgress", 0f));
+            AddBinding(_bailAltitude = new ValueBinding<float>(Group, "BailAltitude", 0f));
+            AddBinding(_bailPhase = new ValueBinding<int>(Group, "BailPhase", 0));
+            AddBinding(_bailThirdPerson = new ValueBinding<bool>(Group, "BailThirdPerson", true));
             AddBinding(new TriggerBinding(Group, "ToggleCityUI", () => _cityUI.Update(!_cityUI.value)));
             AddBinding(new TriggerBinding(Group, "ToggleHints", () => _hints.Update(!_hints.value)));
             AddBinding(new TriggerBinding(Group, "UseFeet", () => _feet.Update(true)));
@@ -44,6 +51,8 @@ namespace RunwaySkylines
             AddBinding(_rotationKeys = new ValueBinding<string>(Group, "RotationKeys", Setting.Pair(FlightKey.YawLeft, FlightKey.YawRight)));
             AddBinding(_aimX = new ValueBinding<float>(Group, "AimX", 0f));
             AddBinding(_aimY = new ValueBinding<float>(Group, "AimY", 0f));
+            AddBinding(_noseX = new ValueBinding<float>(Group, "NoseX", -1f));
+            AddBinding(_noseY = new ValueBinding<float>(Group, "NoseY", -1f));
             AddBinding(new TriggerBinding(Group, "ToggleMenu", ToggleMenu));
             AddBinding(new TriggerBinding(Group, "CloseMenu", CloseMenu));
             AddBinding(new TriggerBinding(Group, "Place", Place));
@@ -79,13 +88,22 @@ namespace RunwaySkylines
                     return;
                 }
                 _exitPending.Update(_flight.ExitPending);
+                var bailout = _flight.Session?.Bailout;
+                _bailProgress.Update(bailout?.HoldProgress ?? 0f);
                 if (_flight.Suspended) return;
+                _bailPhase.Update((int)(bailout?.Phase ?? BailoutPhase.Seated));
+                _bailThirdPerson.Update(bailout?.ThirdPerson ?? true);
+                _bailAltitude.Update(_flight.BailAltitude());
+                if (bailout?.Active == true) return;
                 _instruments.Update(_flight.Instruments(_feet.value));
                 if (_flight.Session == null) return;
                 _bank.Update(_flight.Session.Plane.Bank * UnityEngine.Mathf.Rad2Deg);
                 var aim = _flight.Session.Pilot.Aim;
                 _aimX.Update(aim.X);
                 _aimY.Update(aim.Y);
+                var nose = _flight.NoseViewport();
+                _noseX.Update(nose.x);
+                _noseY.Update(nose.y);
                 _tracers.Update(_flight.TracerPoints());
             }
             catch (Exception ex) { FlightError(ex); }
@@ -149,8 +167,14 @@ namespace RunwaySkylines
             _stage.Update((int)Stage.Closed);
             _exitPending.Update(false);
             _bank.Update(0);
+            _bailProgress.Update(0f);
+            _bailAltitude.Update(0f);
+            _bailPhase.Update(0);
+            _bailThirdPerson.Update(true);
             _aimX.Update(0);
             _aimY.Update(0);
+            _noseX.Update(-1);
+            _noseY.Update(-1);
             _instruments.Update("");
             _tracers.Update("");
         }

@@ -34,6 +34,8 @@ namespace RunwaySkylines.Flight
                 y = A.Y + (B.Y - A.Y) * u + (C.Y - A.Y) * v;
                 return Finite(y);
             }
+            public float PlaneHeight(float x, float z) =>
+                A.Y - (Normal.X * (x - A.X) + Normal.Z * (z - A.Z)) / Normal.Y;
             public bool Ray(Vector3 origin, Vector3 direction, out float t, out Vector3 hit)
             {
                 t = 0; hit = default;
@@ -52,6 +54,61 @@ namespace RunwaySkylines.Flight
         {
             Add(left0, right0, left1);
             Add(right0, right1, left1);
+        }
+
+        // The game's car paths supply a true 3D drivable ribbon. Use the
+        // measured road lane width; 5cm overlap handles lane-boundary seams.
+        public void AddRoadLane(Vector3 a, Vector3 b, Vector3 c, Vector3 d, float width)
+        {
+            if (!Finite(a) || !Finite(b) || !Finite(c) || !Finite(d) ||
+                !Finite(width) || width < .5f || width > 16f) return;
+            float length = Vector3.Distance(a,b) + Vector3.Distance(b,c) + Vector3.Distance(c,d);
+            if (!Finite(length) || length < .05f || length > 2048f) return;
+            int steps = (int)Math.Max(2f, Math.Min(512f, Math.Ceiling(length / 2f)));
+            Vector3 previousLeft = default, previousRight = default;
+            bool previousValid = false;
+            for (int i = 0; i <= steps; i++)
+            {
+                float t = (float)i / steps, u = 1f - t;
+                Vector3 p = u*u*u*a + 3f*u*u*t*b + 3f*u*t*t*c + t*t*t*d;
+                Vector3 tangent = u*u*(b-a) + 2f*u*t*(c-b) + t*t*(d-c);
+                var side = new Vector3(tangent.Z, 0, -tangent.X);
+                if (side.LengthSquared() < .00001f)
+                    side = new Vector3(d.Z-a.Z, 0, a.X-d.X);
+                if (side.LengthSquared() < .00001f) { previousValid = false; continue; }
+                side = Vector3.Normalize(side) * (width * .5f + .05f);
+                var left = p - side; var right = p + side;
+                if (previousValid) AddStrip(previousLeft, previousRight, left, right);
+                previousLeft = left; previousRight = right; previousValid = true;
+            }
+        }
+
+        // Ground contact follows a connected surface, not just a height below
+        // last frame. A graded approach can rise or drop each frame; a stacked
+        // overpass must still not be selected from a road underneath it.
+        public float FollowGround(Vector3 previousWheel, float x, float z,
+            Func<float, float, float> terrain, out bool onPreviousDeck, out bool onConnectedDeck)
+        {
+            float previousTerrain = terrain(previousWheel.X, previousWheel.Z);
+            onPreviousDeck = previousWheel.Y > previousTerrain + .15f;
+            onConnectedDeck = false;
+            float distance = (float)Math.Sqrt((x-previousWheel.X)*(x-previousWheel.X) +
+                (z-previousWheel.Z)*(z-previousWheel.Z));
+            float tolerance = .24f + distance * .75f;
+            float best = terrain(x,z);
+            if (!_cells.TryGetValue(Key(Cell(x), Cell(z)), out var list)) return best;
+            foreach (var tri in list)
+            {
+                if (!tri.Height(x,z,out float y) || y < best ||
+                    Math.Abs(y-previousWheel.Y) > tolerance) continue;
+                // Extrapolate the plane by one short simulation step. If it
+                // cannot meet the previous wheel, it is another vertical layer.
+                float oldY = tri.PlaneHeight(previousWheel.X, previousWheel.Z);
+                if (!Finite(oldY) || Math.Abs(oldY-previousWheel.Y) > .24f) continue;
+                best = y;
+                onConnectedDeck = true;
+            }
+            return best;
         }
 
         private void Add(Vector3 a, Vector3 b, Vector3 c)

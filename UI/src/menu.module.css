@@ -74,10 +74,11 @@
   padding: 10rem 16rem; border-radius: 6rem; pointer-events: none;
   white-space: pre; line-height: 1.5; font-size: 13rem;
 }
-.sight, .aim, .tracer {
+.sight, .centerDot, .aim, .tracer {
   position: absolute; transform: translate(-50%, -50%); pointer-events: none;
 }
-.sight { left: 50%; top: 50%; color: white; font-size: 22rem; text-shadow: 1rem 1rem 2rem black; }
+.centerDot { left: 50%; top: 50%; width: 3rem; height: 3rem; border-radius: 50%; background-color: white; box-shadow: 0 0 2rem black; }
+.sight { color: white; font-size: 22rem; text-shadow: 1rem 1rem 2rem black; }
 .aim { width: 28rem; height: 28rem; border: 2rem solid #ffe371; border-radius: 50%; box-shadow: 0 0 4rem #142939; }
 .tracer { width: 5rem; height: 5rem; border-radius: 50%; background: #fffcb4; box-shadow: 0 0 5rem 2rem #ff8c28; }
 .hideCity > * { visibility: hidden !important; }

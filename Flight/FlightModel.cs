@@ -193,14 +193,16 @@ namespace RunwaySkylines.Flight
             // A one-sided support can catch a descending aircraft from above,
             // but must never pull an aircraft/ground vehicle up from underneath.
             float wheelReference = Position.Y - WheelHeight;
-            float ceiling = Grounded ? wheelReference + contactTolerance : Max(wheelReference, next.Y - WheelHeight) + .015f;
-            float surface = surfaces == null ? ground : surfaces.HeightBelow(next.X, next.Z, ceiling, terrain);
+            float ceiling = Max(wheelReference, next.Y - WheelHeight) + .015f;
+            bool wasOnDeck = false, connectedDeck = false;
+            float surface = surfaces == null ? ground :
+                Grounded ? surfaces.FollowGround(new Vector3(Position.X, wheelReference, Position.Z),
+                    next.X, next.Z, terrain, out wasOnDeck, out connectedDeck) :
+                surfaces.HeightBelow(next.X, next.Z, ceiling, terrain);
             float floor = surface + WheelHeight;
-            bool wasOnDeck = Grounded && surfaces != null &&
-                surfaces.HeightBelow(Position.X, Position.Z, wheelReference + .025f, terrain) > terrain(Position.X, Position.Z) + .15f;
-            // Rolling off a deck edge starts airborne motion instead of snapping
-            // the aircraft to the distant terrain under the bridge.
-            if (wasOnDeck && floor < Position.Y - contactTolerance)
+            // Follow continuous up/down grades. Crossing a real deck edge
+            // still releases contact rather than snapping to distant ground.
+            if (wasOnDeck && !connectedDeck && floor < Position.Y - contactTolerance)
                 Grounded = false;
             if (Grounded || next.Y <= floor)
             {
@@ -213,7 +215,7 @@ namespace RunwaySkylines.Flight
                     Grounded = true;
                     Stalled = false;
                 }
-                else if (Abs(floor - Position.Y) > .08f + speed * dt * .2f) Crashed = true;
+                else if (!connectedDeck && Abs(floor - Position.Y) > .08f + speed * dt * .2f) Crashed = true;
                 next.Y = floor;
                 Velocity = Crashed ? Vector3.Zero : new Vector3(Velocity.X, 0, Velocity.Z);
             }

@@ -120,13 +120,13 @@ internal static class Program
     {
         var session = new FlightSession(Vector3.Zero, 0);
         var pilot = session.Pilot;
-        Check(!pilot.ThirdPerson && pilot.GearDown && !pilot.Flaps && pilot.Throttle == 0,
-            "first person, wheels down, flaps up, power idle");
+        Check(pilot.ThirdPerson && pilot.GearDown && !pilot.Flaps && pilot.Throttle == 0,
+            "third person, wheels down, flaps up, power idle");
         var toggle = new PilotInput { ToggleGear = true, ToggleFlaps = true, ChangeView = true };
         session.Advance(.1f, toggle, Flat);
-        Check(pilot.ThirdPerson && !pilot.GearDown && pilot.Flaps, "F/L/P once across 12 substeps");
+        Check(!pilot.ThirdPerson && !pilot.GearDown && pilot.Flaps, "F/L/P once across 12 substeps");
         session.Advance(.1f, toggle, Flat);
-        Check(!pilot.ThirdPerson && pilot.GearDown && !pilot.Flaps, "F/L/P reversible");
+        Check(pilot.ThirdPerson && pilot.GearDown && !pilot.Flaps, "F/L/P reversible");
         session.Advance(.01f, new PilotInput { Mouse = new Vector2(.8f,.4f) }, Flat);
         Check(pilot.Aim.X > 0 && pilot.Aim.Y > 0 && pilot.Aim.Length() <= 1, "bounded mouse direction");
         var held = pilot.Aim;
@@ -139,7 +139,7 @@ internal static class Program
             Roll = 1, Fire = true, ToggleGear = true, ToggleFlaps = true, ChangeView = true
         }, Flat);
         Check(pilot.LookAngles.Length() > .5f && pilot.Aim == Vector2.Zero && pilot.Throttle < 1.1f && pilot.Throttle > 1f &&
-            !pilot.GearDown && pilot.Flaps && pilot.ThirdPerson && session.Bursts == 0 &&
+            !pilot.GearDown && pilot.Flaps && !pilot.ThirdPerson && session.Bursts == 0 &&
             pilot.Yaw == 0 && pilot.Roll == 0 && pilot.Pitch == 0, "free look locks steering but permits ordinary non-steering controls");
         session.Advance(.02f, new PilotInput { Mouse = Vector2.One, ToggleGear = true, ToggleFlaps = true, ChangeView = true }, Flat);
         Check(pilot.LookAngles == Vector2.Zero && pilot.Aim == Vector2.Zero, "no release jump");
@@ -528,6 +528,50 @@ internal static class Program
         AddDeck(10, 0, 100, 20);
         Check(Abs(surfaces.HeightBelow(0, 40, 30, Flat) - 14f) < .001f,
             "sloping deck interpolates its actual height");
+
+        surfaces.Clear();
+        // The game network car lane is an independent 3D ribbon over terrain.
+        // Ascending approach, flat deck, and descending approach.
+        surfaces.AddRoadLane(new Vector3(0,0,0), new Vector3(0,20,30),
+            new Vector3(0,40,60), new Vector3(0,60,90), 6f);
+        surfaces.AddRoadLane(new Vector3(0,60,90), new Vector3(0,60,110),
+            new Vector3(0,60,130), new Vector3(0,60,150), 6f);
+        surfaces.AddRoadLane(new Vector3(0,60,150), new Vector3(0,40,180),
+            new Vector3(0,20,210), new Vector3(0,0,240), 6f);
+        Check(Abs(surfaces.HeightBelow(0,45,100,Flat) - 30f) < .002f,
+            "live lane ribbon captures raised ramp instead of terrain");
+        Check(surfaces.HeightBelow(3.2f,45,100,Flat) == 0f,
+            "lane ribbon does not support outside measured width");
+        float follow = surfaces.FollowGround(new Vector3(0,30,45),0,45.35f,Flat,
+            out bool wasDeck,out bool connected);
+        Check(wasDeck && connected && Abs(follow - (45.35f*2/3)) < .002f,
+            "uphill contact follows slope exceeding former tolerance");
+        follow = surfaces.FollowGround(new Vector3(0,30,195),0,195.35f,Flat,
+            out wasDeck,out connected);
+        Check(wasDeck && connected && follow < 30 && follow > 29.7f,
+            "downhill contact follows slope without falling through deck");
+        follow = surfaces.FollowGround(new Vector3(0,0,45),0,45.35f,Flat,
+            out wasDeck,out connected);
+        Check(!wasDeck && !connected && follow == 0,
+            "underpass never climbs unrelated elevated lane");
+        var uphill = new FlightModel(Vector3.Zero,0,35);
+        for (int i=0;i<200;i++) uphill.Step(pilot, Flat, surfaces);
+        Check(uphill.Grounded && !uphill.Crashed && uphill.Position.Y > 10f &&
+            Abs(uphill.Position.Y-FlightModel.WheelHeight-uphill.Position.Z*2/3) < .01f,
+            "ground rolling remains attached to artificial uphill ramp");
+        var downhill = new FlightModel(new Vector3(0,60,150),0,35);
+        for (int i=0;i<200;i++) downhill.Step(pilot, Flat, surfaces);
+        Check(downhill.Grounded && !downhill.Crashed && downhill.Position.Y < 50f &&
+            Abs(downhill.Position.Y-FlightModel.WheelHeight-(240f-downhill.Position.Z)*2/3) < .01f,
+            "ground rolling follows descending raised ramp");
+
+        // A tiny height tolerance at an edge seam must not allow snapping to
+        // an upper road, even when the ribbons have identical XZ coverage.
+        surfaces.AddRoadLane(new Vector3(0,90,90),new Vector3(0,90,110),
+            new Vector3(0,90,130),new Vector3(0,90,150),6f);
+        follow=surfaces.FollowGround(new Vector3(0,60,110),0,110.5f,Flat,out wasDeck,out connected);
+        Check(wasDeck && connected && Abs(follow - 60f) < .002f,
+            "stacked road contact stays on same vertical layer");
     }
 
     private static void FocusLookChecks()
@@ -553,7 +597,7 @@ internal static class Program
             Pitch = 1, Yaw = -1, Roll = 1, ToggleGear = true, ToggleFlaps = true, ChangeView = true });
         Check(pilot.Looking && pilot.LookAngles.Length() > 0 && pilot.Aim == Vector2.Zero &&
             pilot.Pitch == 0 && pilot.Yaw == 0 && pilot.Roll == 0, "C look neutralizes steering and drops pending target");
-        Check(!pilot.GearDown && pilot.Flaps && pilot.ThirdPerson, "C permits gear/flaps/view");
+        Check(!pilot.GearDown && pilot.Flaps && !pilot.ThirdPerson, "C permits gear/flaps/view");
         for (int i = 0; i < 240; i++) pilot.Tick(1);
         Check(pilot.Throttle == 1.10f, "C permits power increase and boost");
         pilot.Tick(0);
@@ -618,8 +662,60 @@ internal static class Program
         }
     }
 
+    private static void BailoutChecks()
+    {
+        var airplane = new FlightModel(Vector3.Zero, .6f, 70, 100);
+        var bail = new PilotBailout();
+        Check(bail.Phase == BailoutPhase.Seated && !bail.Active && bail.HoldProgress == 0, "bailout begins seated");
+        for (int i = 0; i < 29; i++) bail.Hold(.1f, true, airplane, true);
+        Check(!bail.Active && bail.HoldProgress > .95f && bail.HoldProgress < 1, "J must remain held for three active seconds");
+        bail.Hold(.01f, false, airplane, true);
+        Check(bail.HoldProgress == 0 && !bail.Active, "J release cancels the countdown");
+        for (int i = 0; i < 15; i++) bail.Hold(.1f, true, airplane, true);
+        bail.CancelHold();
+        Check(bail.HoldProgress == 0, "focus loss cancels partial bailout countdown");
+        for (int i = 0; i < 30; i++) bail.Hold(.1f, true, airplane, true);
+        Check(bail.Active && bail.Phase == BailoutPhase.Freefall && bail.ThirdPerson && bail.Position.Y > airplane.Position.Y,
+            "continuous J activates arcade freefall and existing camera preference");
+        bail.Advance(.1f, new PilotInput { ChangeView = true }, Flat, null);
+        Check(!bail.ThirdPerson && bail.Position.Y < airplane.Position.Y + .6f, "P gives first-person view during descent");
+        bail.Advance(.1f, new PilotInput { Look = true, Mouse = new Vector2(.3f, .1f) }, Flat, null);
+        Check(bail.LookAngles.Length() > 0, "C permits avatar camera free-look");
+        bail.Advance(.1f, default, Flat, null);
+        Check(bail.LookAngles == Vector2.Zero, "C release restores avatar view");
+        for (int i = 0; i < 15; i++) bail.Advance(.1f, default, Flat, null);
+        Check(bail.Phase == BailoutPhase.Parachute && bail.Altitude(Flat, null) > 0,
+            "arcade parachute automatically opens during descent");
+        for (int i = 0; i < 500; i++) bail.Advance(.1f, default, Flat, null);
+        Check(bail.Phase == BailoutPhase.Landed && bail.Position.Y == 0 && bail.Altitude(Flat, null) == 0,
+            "avatar lands on terrain and remains in landed mode");
+
+        var low = new PilotBailout();
+        airplane = new FlightModel(Vector3.Zero, 0, 0, 5);
+        for (int i = 0; i < 30; i++) low.Hold(.1f, true, airplane, false);
+        low.Advance(.1f, default, Flat, null);
+        Check(low.Phase == BailoutPhase.Parachute, "low-altitude arcade bailout deploys immediately");
+        var session = new FlightSession(Vector3.Zero, 0);
+        for (int i = 0; i < 40; i++) session.Advance(.1f, new PilotInput { BailHeld = true }, Flat);
+        Check(!session.Bailout.Active && session.Bailout.HoldProgress == 0, "J cannot arm bailout on ground");
+        for (int i = 0; i < 3600 && session.Plane.Grounded; i++)
+            session.Advance(FlightModel.StepSeconds, new PilotInput { Power = 1, Pitch = 1 }, Flat);
+        Check(!session.Plane.Grounded && !session.Plane.Crashed, "bailout session is airborne");
+        for (int i = 0; i < 40; i++) session.Advance(.1f, new PilotInput { Power = 1, Pitch = 1 }, Flat);
+        for (int i = 0; i < 30; i++) session.Advance(.1f, new PilotInput { BailHeld = true, Power = 1, Pitch = 1 }, Flat);
+        Check(session.Bailout.Active, "held J activates airborne session");
+        var airplanePosition = session.Plane.Position;
+        float previousPower = session.Pilot.Throttle;
+        for (int i = 0; i < 500; i++) session.Advance(.1f, new PilotInput { Power = -1, BailHeld = true }, Flat);
+        Check(session.Bailout.Phase == BailoutPhase.Landed && session.Plane.Position == airplanePosition && session.Pilot.Throttle == previousPower,
+            "active avatar phase leaves abandoned aircraft controls unchanged");
+        var fresh = new FlightSession(Vector3.Zero, 0);
+        Check(!fresh.Bailout.Active && fresh.Bailout.HoldProgress == 0, "new session resets bailout");
+    }
+
     public static void Main()
     {
+        BailoutChecks();
         MotionChecks();
         FocusLookChecks();
         CheckAircraft();

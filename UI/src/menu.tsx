@@ -2,10 +2,11 @@ import React from "react";
 import { useValue } from "cs2/api";
 import { FloatingButton } from "cs2/ui";
 import {
-  aimX$, aimY$, closeMenu, instruments$, menuOpen$, notice$, place, reposition,
+  aimX$, aimY$, noseX$, noseY$, BailPhase, bailPhase$, closeMenu, instruments$, menuOpen$, notice$, place, reposition,
   cityUI$, hints$, feet$, exitPending$, bank$, toggleCityUI, toggleHints, useFeetUnit, useMeterUnit,
   Stage, stage$, startFlight, toggleMenu, tracers$, flightHint$, rotationKeys$, takeoffHint$
 } from "./bindings";
+import { BailoutHud } from "./bailout";
 import { toolbarIcon } from "./toolbar-icon";
 import styles from "./menu.module.css";
 
@@ -92,6 +93,8 @@ export function RunwayMenu() {
   const instruments = useValue(instruments$);
   const notice = useValue(notice$);
   const x = useValue(aimX$), y = useValue(aimY$);
+  const nx = useValue(noseX$), ny = useValue(noseY$);
+  const seated = useValue(bailPhase$) === BailPhase.Seated;
   const cityUI = useValue(cityUI$), hints = useValue(hints$), feet = useValue(feet$);
   const bank = useValue(bank$), exitPending = useValue(exitPending$);
   const exitPrompt = exitPending && <div className={styles.exitPrompt}>종료하려면 Esc를 한 번 더 누르세요</div>;
@@ -100,19 +103,25 @@ export function RunwayMenu() {
   if (stage === Stage.Flying) {
     return (
       <div ref={cityUI ? undefined : isolateFlightHud} className={styles.overlay + " " + styles.flightHud} onContextMenu={e => e.preventDefault()}>
-        {flightReadout(instruments)}
         {exitPrompt}
+        <BailoutHud />
+        {seated && <>
+        {flightReadout(instruments)}
         <div aria-label="Artificial horizon" className={styles.horizon}
           style={{ transform: "translate(-50%, -50%) rotate(" + (-bank) + "deg)" }}>
           <div className={styles.wing} /><div className={styles.wing} />
         </div>
-        <div className={styles.sight}>+</div>
+        <div className={styles.centerDot} aria-label="Viewport center" />
+        {nx >= 0 && nx <= 1 && ny >= 0 && ny <= 1 &&
+          <div className={styles.sight} aria-label="Aircraft forward direction"
+            style={{ left: (nx * 100) + "%", top: (ny * 100) + "%" }}>+</div>}
         <div className={styles.aim} style={{ left: (50 + x * 22) + "%", top: (50 - y * 30) + "%" }} />
         {tracers && tracers.split(" ").map((point, index) => {
           const [u, v] = point.split(",").map(Number);
           return <div key={index} className={styles.tracer} style={{ left: u / 10 + "%", top: v / 10 + "%" }} />;
         })}
         {hints && <div className={styles.keys}>{flightHint}</div>}
+        </>}
       </div>
     );
   }

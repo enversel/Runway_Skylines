@@ -32,11 +32,13 @@ namespace RunwaySkylines
         private bool _armed, _ownsCamera;
         private readonly bool _hideCursor;
         private readonly AircraftView _aircraft = new AircraftView();
+        private readonly PilotView _pilotView = new PilotView();
         private readonly FlightAudio _audio = new FlightAudio();
         private readonly FlightCallouts _callouts = new FlightCallouts();
         private readonly FlightCalloutAudio _calloutAudio = new FlightCalloutAudio();
         private ExitGesture _exit = new ExitGesture();
         private readonly FocusLookInput _lookInput = new FocusLookInput();
+        private readonly FocusLookInput _bailInput = new FocusLookInput();
         private bool _focusInterrupted, _reportedCityTextFocus;
         private Camera _cockpitCamera;
         private float _nearClip;
@@ -46,6 +48,7 @@ namespace RunwaySkylines
         private int _frame = -1;
         private double _nextLeftRepeat, _nextRightRepeat;
         private float _thirdPersonDistance = 21f;
+        private Vector3 _noseDirection = Vector3.forward;
 
         public Takeoff Setup { get; private set; }
         public FlightSession Session => Setup.Session;
@@ -105,6 +108,7 @@ namespace RunwaySkylines
         {
             _armed = false;
             _lookInput.Reset();
+            _bailInput.Reset();
             InputManager.instance.hideCursor = true;
             _cameras.activeCameraController = _view;
             _view.inputEnabled = false;
@@ -154,6 +158,8 @@ namespace RunwaySkylines
                 RestoreClip();
                 _armed = false;
                 _lookInput.Reset();
+                _bailInput.Reset();
+                Session?.Bailout.CancelHold();
                 _exit = new ExitGesture();
                 _exitUntil = 0;
                 ExitPending = false;
@@ -217,12 +223,17 @@ namespace RunwaySkylines
                 Cursor.visible = false;
                 _armed = false;
                 _lookInput.Reset();
+                _bailInput.Reset();
+                Session?.Bailout.CancelHold();
             }
             bool resuming = Suspended;
             if (resuming)
             {
-                _audio.Suspend(false);
-                _calloutAudio.Suspend(false);
+                if (Session?.Bailout.Active != true)
+                {
+                    _audio.Suspend(false);
+                    _calloutAudio.Suspend(false);
+                }
                 Suspended = false;
                 Mod.Log.Info($"Runway Skylines flight input resumed: stage={Setup.Stage}, keyboardEnabled={kb.enabled}, mouseEnabled={mouse.enabled}, cityTextFocus={InputManager.instance.hasInputFieldFocus}, lookKeyHeld={kb.cKey.isPressed}.");
             }
@@ -290,6 +301,8 @@ namespace RunwaySkylines
             var flightKb = _ownsCamera && !resuming ? kb : null;
             bool look = _lookInput.Sample(kb.cKey.isPressed,
                 !resuming && kb.cKey.wasPressedThisFrame);
+            // Require a fresh airborne press; a key held from taxi/parking cannot arm an exit.
+            if (Session.Plane.Grounded && !Session.Bailout.Active) _bailInput.Reset();
             var input = new PilotInput {
                 Aspect = (float)Screen.width / Mathf.Max(1, Screen.height),
                 Mouse = _armed ? new System.Numerics.Vector2(delta.x, delta.y) : default,
@@ -301,13 +314,27 @@ namespace RunwaySkylines
                 ToggleGear = Setting.Pressed(flightKb, FlightKey.Gear, true),
                 ChangeView = Setting.Pressed(flightKb, FlightKey.View, true),
                 Look = look,
+                BailHeld = !Session.Plane.Grounded && _bailInput.Sample(kb.jKey.isPressed, !resuming && kb.jKey.wasPressedThisFrame),
                 Fire = _armed && (mouse.leftButton.isPressed || mouse.leftButton.wasPressedThisFrame)
             };
             if (!mouse.leftButton.isPressed) _armed = true;
-            var position = Session.Plane.Position;
+            bool wasBailed = Session.Bailout.Active;
+            var position = wasBailed ? Session.Bailout.Position : Session.Plane.Position;
             _roadDecks.Refresh(position, position, 450f, Time.unscaledTime);
             float dt = resuming ? 0 : Mathf.Min(Time.unscaledDeltaTime, .1f);
             Session.Advance(dt, input, _height, _roadDecks.Surfaces);
+            if (Session.Bailout.Active)
+            {
+                if (!wasBailed)
+                {
+                    _audio.Suspend(true);
+                    _calloutAudio.Suspend(true);
+                    _aircraft.HidePreview();
+                    Mod.Log.Info("Runway Skylines pilot bailout activated.");
+                }
+                UpdateBailoutView();
+                return true;
+            }
             if (Session.Plane.Crashed) return false;
             _audio.Tick(Session.Plane, Session.Pilot, dt);
             var cue = _callouts.Update(Session.Plane, Session.Pilot, _height, dt, SurfaceReference(Session.Plane.Position));
@@ -347,6 +374,7 @@ namespace RunwaySkylines
                 body = Quaternion.Slerp(body, level * Quaternion.Euler(-pitch * Mathf.Rad2Deg, 0, 0), ground);
                 position.y += ground * (FlightMotion.GroundHeight(pitch) - FlightModel.WheelHeight);
             }
+            _noseDirection = body * Vector3.forward;
             _aircraft.Follow(position, body, plane, pilot);
             var head = position + body * new Vector3(0, .435f, -1.465f);
             if (pilot.ThirdPerson)
@@ -372,6 +400,50 @@ namespace RunwaySkylines
                 _view.rotation = (body * Quaternion.Euler(-look.Y, Mathf.Clamp(look.X,-115,115), 0)).eulerAngles;
             }
         }
+
+        // Orientation-only marker: project the visible airframe's forward axis at
+        // infinity, independently of the desired direction and viewport centre.
+        public Vector2 NoseViewport()
+        {
+            var cam = _cameras.activeCamera;
+            if (cam == null || Session == null) return new Vector2(-1, -1);
+            var uv = cam.WorldToViewportPoint(cam.transform.position + _noseDirection * 1000f);
+            if (uv.z <= 0 || uv.x < 0 || uv.x > 1 || uv.y < 0 || uv.y > 1)
+                return new Vector2(-1, -1);
+            return new Vector2(uv.x, 1 - uv.y);
+        }
+
+        // During the transient avatar phase the aircraft camera and its mesh
+        // no longer represent the player. P toggles between an unobstructed
+        // eye-level view and an external view; C moves the view independently.
+        private void UpdateBailoutView()
+        {
+            RestoreClip();
+            var bail = Session.Bailout;
+            var feet = ToUnity(bail.Position);
+            var head = feet + Vector3.up * 1.64f;
+            var body = Quaternion.Euler(0, bail.Heading * Mathf.Rad2Deg, 0);
+            var look = bail.LookAngles * Mathf.Rad2Deg;
+            bool open = bail.Phase == BailoutPhase.Parachute;
+            _pilotView.Follow(feet, bail.Heading, open, bail.ThirdPerson, bail.Phase == BailoutPhase.Landed);
+            if (bail.ThirdPerson)
+            {
+                var orbit = body * Quaternion.Euler(12 - look.Y, look.X, 0);
+                var eye = head - orbit * Vector3.forward * 11f;
+                eye.y = Mathf.Max(eye.y,
+                    _roadDecks.Surfaces.HeightBelow(eye.x, eye.z, eye.y + .03f, _height) + 1.4f);
+                _view.position = eye;
+                _view.rotation = Quaternion.LookRotation(head - eye, orbit * Vector3.up).eulerAngles;
+            }
+            else
+            {
+                _view.position = head;
+                _view.rotation = (body * Quaternion.Euler(-look.Y, Mathf.Clamp(look.X,-115,115), 0)).eulerAngles;
+            }
+        }
+
+        public float BailAltitude() => Session?.Bailout.Active == true
+            ? Session.Bailout.Altitude(_height, _roadDecks.Surfaces) : 0;
 
         public string Instruments(bool feet)
         {
@@ -456,7 +528,11 @@ namespace RunwaySkylines
                         finally
                         {
                             try { _calloutAudio.Dispose(); }
-                            finally { _aircraft.Dispose(); }
+                            finally
+                            {
+                                try { _aircraft.Dispose(); }
+                                finally { _pilotView.Dispose(); }
+                            }
                         }
                     }
                 }
