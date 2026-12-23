@@ -118,6 +118,25 @@ namespace RunwaySkylines.Flight
             Attitude = Quaternion.Normalize(Attitude * rotation);
         }
 
+        // Optional arcade feel: preserve the existing bank controller and narrow
+        // mouse corrections. Only a sustained broad turn gets up to 20% more
+        // horizontal track rotation, with no direct change to speed or altitude.
+        internal static Vector3 LargeTurnVelocity(Vector3 previous, Vector3 next, float bank)
+        {
+            float blend = Limit((Abs(bank) - 20 * Rad) / (30 * Rad), 0, 1);
+            if (blend == 0) return next;
+            float oldLength = previous.X * previous.X + previous.Z * previous.Z;
+            float newLength = next.X * next.X + next.Z * next.Z;
+            if (oldLength < 1 || newLength < 1) return next;
+            float angle = (float)Atan2(previous.Z * next.X - previous.X * next.Z,
+                previous.X * next.X + previous.Z * next.Z);
+            // Do not magnify outward drift when the player reverses the bank.
+            if (angle * bank <= 0) return next;
+            float extra = angle * .2f * blend * blend * (3 - 2 * blend);
+            float sin = (float)Sin(extra), cos = (float)Cos(extra);
+            return new Vector3(next.X * cos + next.Z * sin, next.Y, next.Z * cos - next.X * sin);
+        }
+
         public void Step(Controls pilot, Func<float, float, float> terrain)
         {
             if (Crashed) return;
@@ -157,7 +176,11 @@ namespace RunwaySkylines.Flight
                     Velocity += Vector3.UnitY * (force.Y / Mass * dt);
                 }
             }
-            else Velocity += force * (dt / Mass);
+            else
+            {
+                Vector3 predicted = Velocity + force * (dt / Mass);
+                Velocity = Stalled ? predicted : LargeTurnVelocity(Velocity, predicted, Bank);
+            }
 
             Vector3 next = Position + Velocity * dt;
             float floor = terrain(next.X, next.Z) + WheelHeight;

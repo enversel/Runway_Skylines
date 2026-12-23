@@ -376,6 +376,28 @@ internal static class Program
         Check(triangles == 169639 && data.ReadByte() == -1, "complete player geometry with gear and canopy");
     }
 
+    private static void ArcadeTurnBoost()
+    {
+        // Isolate the fictional game's optional presentation tuning from bank/steering.
+        var current = new Vector3(0, 1, 60);
+        var next = new Vector3(1, 1.2f, 59);
+        float angle = Atan2(next.X, next.Z);
+        Check(FlightModel.LargeTurnVelocity(current, next, 10 * PI / 180) == next,
+            "gentle game turn is unchanged");
+        Check(FlightModel.LargeTurnVelocity(current, next, -60 * PI / 180) == next,
+            "turn in opposite direction is unchanged");
+        var boosted = FlightModel.LargeTurnVelocity(current, next, 60 * PI / 180);
+        Check(Abs(Atan2(boosted.X, boosted.Z) / angle - 1.2f) < .0001f &&
+            Abs(boosted.Length() - next.Length()) < .001f && boosted.Y == next.Y,
+            "large game turn amplifies horizontal track rotation by 20 percent only");
+        var left = FlightModel.LargeTurnVelocity(current, new Vector3(-1,1.2f,59), -60 * PI / 180);
+        Check(Abs(left.X + boosted.X) < .001f && Abs(left.Z - boosted.Z) < .001f,
+            "arcade turn assist is symmetric");
+        var mid = FlightModel.LargeTurnVelocity(current, next, 35 * PI / 180);
+        Check(Atan2(mid.X, mid.Z) > angle && Atan2(mid.X, mid.Z) < Atan2(boosted.X, boosted.Z),
+            "smooth increase for intermediate game bank");
+    }
+
     private static void CalloutTests()
     {
         // Test presentation decisions with abstract fictional game telemetry, not real flight data.
@@ -458,6 +480,7 @@ internal static class Program
         CalloutTests();
         ControlsAndCamera();
         MouseGuidance();
+        ArcadeTurnBoost();
         Aerodynamics();
         var clean = Liftoff(0, false);
         Check(Liftoff(0, true) < clean && Liftoff(2000, false) > clean, "flap and density shift rotation speed");
