@@ -16,7 +16,7 @@ namespace RunwaySkylines
         private const string Group = "RunwaySkylines";
         private ValueBinding<bool> _menuOpen;
         private ValueBinding<int> _stage;
-        private ValueBinding<string> _instruments, _tracers, _notice;
+        private ValueBinding<string> _instruments, _tracers, _notice, _flightHint, _rotationKeys, _takeoffHint;
         private ValueBinding<float> _aimX, _aimY;
         private FlightController _flight;
 
@@ -29,6 +29,9 @@ namespace RunwaySkylines
             AddBinding(_instruments = new ValueBinding<string>(Group, "Instruments", ""));
             AddBinding(_tracers = new ValueBinding<string>(Group, "Tracers", ""));
             AddBinding(_notice = new ValueBinding<string>(Group, "Notice", ""));
+            AddBinding(_flightHint = new ValueBinding<string>(Group, "FlightHint", Setting.FlightHint));
+            AddBinding(_takeoffHint = new ValueBinding<string>(Group, "TakeoffHint", Setting.TakeoffHint));
+            AddBinding(_rotationKeys = new ValueBinding<string>(Group, "RotationKeys", Setting.Pair(FlightKey.YawLeft, FlightKey.YawRight)));
             AddBinding(_aimX = new ValueBinding<float>(Group, "AimX", 0f));
             AddBinding(_aimY = new ValueBinding<float>(Group, "AimY", 0f));
             AddBinding(new TriggerBinding(Group, "ToggleMenu", ToggleMenu));
@@ -162,6 +165,9 @@ namespace RunwaySkylines
             if (_flight?.Setup.Stage == Stage.Flying) return;
             if (_menuOpen.value) { CloseMenu(); return; }
             if (!IsCityReady()) return;
+            _flightHint.Update(Setting.FlightHint);
+            _takeoffHint.Update(Setting.TakeoffHint);
+            _rotationKeys.Update(Setting.Pair(FlightKey.YawLeft, FlightKey.YawRight));
             SetMenuOpen(true);
             BeginPlacement();
         }

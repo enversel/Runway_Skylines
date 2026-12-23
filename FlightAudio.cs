@@ -27,7 +27,7 @@ namespace RunwaySkylines
         private GameObject _root;
         private bool _begun, _ready, _disposed, _wasGrounded = true;
         private float _elapsed;
-        private const float Master = .80f;
+        private static float Master => .80f * Mathf.Clamp01((Mod.Settings?.SoundVolumePercent ?? 100) / 100f);
 
         public void Begin()
         {
@@ -114,8 +114,9 @@ namespace RunwaySkylines
                 Set(3, mix.High, mix.Pitch, dt);
                 Set(4, mix.Roll, mix.RollPitch, dt);
                 // Short launch cue yields to the responsive engine layers during acceleration.
-                _sources[0].volume = FlightAudioMix.Follow(_sources[0].volume,
+                _sources[0].volume = Master == 0 ? 0 : FlightAudioMix.Follow(_sources[0].volume,
                     Master * Mathf.Lerp(.80f, .12f, Mathf.Clamp01(throttle * 2)), dt);
+                _sources[5].volume = Master;
                 if (touchdown)
                     _sources[5].PlayOneShot(_clips[5], .85f);
             }
@@ -125,7 +126,7 @@ namespace RunwaySkylines
         private void Set(int index, float weight, float pitch, float dt)
         {
             var source = _sources[index];
-            source.volume = FlightAudioMix.Follow(source.volume, Master * weight, dt);
+            source.volume = Master == 0 ? 0 : FlightAudioMix.Follow(source.volume, Master * weight, dt);
             source.pitch = FlightAudioMix.Follow(source.pitch, pitch, dt, 5f);
         }
 

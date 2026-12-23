@@ -3,7 +3,7 @@ import { useValue } from "cs2/api";
 import { FloatingButton } from "cs2/ui";
 import {
   aimX$, aimY$, closeMenu, instruments$, menuOpen$, notice$, place, reposition,
-  Stage, stage$, startFlight, toggleMenu, tracers$
+  Stage, stage$, startFlight, toggleMenu, tracers$, flightHint$, rotationKeys$, takeoffHint$
 } from "./bindings";
 import { toolbarIcon } from "./toolbar-icon";
 import styles from "./menu.module.css";
@@ -14,8 +14,18 @@ export function RunwayLauncher() {
     selected={open} onSelect={toggleMenu} tooltipLabel="Runway Skylines" />;
 }
 
-// The game binding is deliberately kept backward-compatible: render its fixed
-// flight telemetry fields as individual rows, without changing the simulation.
+// The HUD uses the game's compact monospaced typeface, which lacks some Unicode
+// glyphs. Translate display-only categorical values into ASCII avionics labels
+// while leaving the Korean menu and original telemetry binding unchanged.
+const gearLabels: Record<string, string> = { "접힘": "UP", "전개": "DOWN" };
+const viewLabels: Record<string, string> = { "1인칭": "1ST PERSON", "3인칭": "3RD PERSON" };
+const modeLabels: Record<string, string> = { "둘러보기": "LOOK", "지상": "GROUND", "실속": "STALL", "비행": "FLIGHT" };
+
+function displayLabel(labels: Record<string, string>, raw: string) {
+  return Object.prototype.hasOwnProperty.call(labels, raw) ? labels[raw] : "--";
+}
+
+// Keep the existing game telemetry binding backward-compatible.
 function flightReadout(instruments: string) {
   const parsed = /^(\S+)\s+(\S+)\s+(-?\d+)\s*km\/h\s+AGL\s+(-?\d+)\s*m\s+(WEP|출력)\s+(\d+)%\s+실속 기준\s+(\d+)\s*km\/h\s+플랩\s+(\S+)\s+기어\s+(\S+)\s+뱅크\s+(-?\d+)°/u.exec(instruments.trim());
   const rows = parsed ? [
@@ -23,11 +33,11 @@ function flightReadout(instruments: string) {
     ["SPD", parsed[3] + " km/h"],
     ["AGL", parsed[4] + " m"],
     ["STALL", parsed[7] + " km/h"],
-    ["FLAPS", parsed[8]],
-    ["GEAR", parsed[9]],
-    ["BANK", parsed[10] + "°"],
-    ["VIEW", parsed[1]],
-    ["MODE", parsed[2]]
+    ["FLAPS", displayLabel(gearLabels, parsed[8])],
+    ["GEAR", displayLabel(gearLabels, parsed[9])],
+    ["BANK", parsed[10] + " deg"],
+    ["VIEW", displayLabel(viewLabels, parsed[1])],
+    ["MODE", displayLabel(modeLabels, parsed[2])]
   ] : [];
   const wep = parsed != null && (parsed[5] === "WEP" || Number(parsed[6]) > 100);
   return (
@@ -49,6 +59,7 @@ export function RunwayMenu() {
   const notice = useValue(notice$);
   const x = useValue(aimX$), y = useValue(aimY$);
   const tracers = useValue(tracers$);
+  const flightHint = useValue(flightHint$), rotationKeys = useValue(rotationKeys$), takeoffHint = useValue(takeoffHint$);
   if (stage === Stage.Flying) {
     return (
       <div className={styles.overlay} onContextMenu={e => e.preventDefault()}>
@@ -60,7 +71,7 @@ export function RunwayMenu() {
           return <div key={index} className={styles.tracer} style={{ left: u / 10 + "%", top: v / 10 + "%" }} />;
         })}
         <div className={styles.keys}>
-          W/S 출력 · T/G 피치 · Q/E 요 · A/D 롤 · F 플랩 · L 기어 · P 시점 · 좌클릭 발사 · 우클릭 둘러보기 · Esc 종료
+          {flightHint}
         </div>
       </div>
     );
@@ -82,12 +93,12 @@ export function RunwayMenu() {
         {notice && <div className={styles.notice}>{notice}</div>}
         {stage === Stage.Preview && <div className={styles.card}>
           <div className={styles.cardTitle}>이륙 지점 선택</div>
-          <p className={styles.intro}>평탄한 지면에 기체를 놓으세요. Q/E로 45°, Shift+휠로 2.5°씩 회전하고 좌클릭으로 확정합니다.</p>
+          <p className={styles.intro}>평탄한 지면에 기체를 놓으세요. {rotationKeys}로 45°, Shift+휠로 2.5°씩 회전하고 좌클릭으로 확정합니다.</p>
           <div className={styles.badge}>노란 경로 450 m · 장애물은 직접 확인하세요</div>
         </div>}
         {stage === Stage.Placed && <div className={styles.card}>
           <div className={styles.cardTitle}>이륙 준비 완료</div>
-          <p className={styles.intro}>W로 가속하고 실속 기준 속도를 넘으면 T 또는 마우스로 기수를 올리세요. S는 감속과 지상 제동입니다.</p>
+          <p className={styles.intro}>{takeoffHint}</p>
           <button className={styles.launch} onClick={startFlight}>이륙 / Take off</button>
           <button className={styles.back} onClick={reposition}>다시 배치</button>
         </div>}

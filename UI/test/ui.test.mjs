@@ -47,16 +47,22 @@ test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async (
   Object.assign(values, { MenuOpen: true, Stage: 1 });
   assert.equal(Launcher().props.selected, true);
   assert.equal(button(Menu(), "이륙 / Take off"), undefined);
+  values.RotationKeys = "J/K";
+  assert.ok(find(Menu(), n => n.type === "p" && React.Children.toArray(n.props.children).includes("J/K")));
   const map = find(Menu(), n => n.props.onMouseDown);
   map.props.onMouseDown({button: 2});
   map.props.onMouseDown({button: 0});
   values.Stage = 2;
+  values.TakeoffHint = "I/J/K custom takeoff";
+  assert.ok(find(Menu(), n => n.type === "p" && n.props.children === values.TakeoffHint));
   assert.equal(find(Menu(), n => n.props.onMouseDown), undefined);
   button(Menu(), "다시 배치").props.onClick();
   button(Menu(), "이륙 / Take off").props.onClick();
   Object.assign(values, { MenuOpen: false, Stage: 3, AimX: 1, AimY: -1, Tracers: "250,700 750,700" });
   assert.ok(find(Menu(), n => n.props.style?.left === "72%" && n.props.style.top === "80%"));
   assert.ok(find(Menu(), n => n.props.style?.left === "25%" && n.props.style.top === "70%"));
+  values.FlightHint = "I/K power · J/L yaw";
+  assert.ok(find(Menu(), n => n.props.children === values.FlightHint));
   const telemetry = (label) => find(Menu(), n => n.props["data-telemetry"] === label);
   values.Instruments = "3인칭   비행   231 km/h   AGL 642 m   출력 100%   실속 기준 130 km/h\n플랩 접힘   기어 전개   뱅크 -8°   발사 0";
   assert.equal(telemetry("THR").props.children, "100%");
@@ -64,11 +70,26 @@ test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async (
   assert.equal(telemetry("SPD").props.children, "231 km/h");
   assert.equal(telemetry("AGL").props.children, "642 m");
   assert.equal(telemetry("STALL").props.children, "130 km/h");
-  assert.equal(telemetry("FLAPS").props.children, "접힘");
-  assert.equal(telemetry("GEAR").props.children, "전개");
-  assert.equal(telemetry("BANK").props.children, "-8°");
-  assert.equal(telemetry("VIEW").props.children, "3인칭");
-  assert.equal(telemetry("MODE").props.children, "비행");
+  assert.equal(telemetry("FLAPS").props.children, "UP");
+  assert.equal(telemetry("GEAR").props.children, "DOWN");
+  assert.equal(telemetry("BANK").props.children, "-8 deg");
+  assert.equal(telemetry("VIEW").props.children, "3RD PERSON");
+  assert.equal(telemetry("MODE").props.children, "FLIGHT");
+  const original = values.Instruments;
+  for (const [rawMode, hudMode] of [["지상", "GROUND"], ["실속", "STALL"], ["둘러보기", "LOOK"], ["비행", "FLIGHT"]]) {
+    values.Instruments = original.replace("3인칭", "1인칭").replace("비행", rawMode)
+      .replace("플랩 접힘", "플랩 전개").replace("기어 전개", "기어 접힘");
+    assert.equal(telemetry("FLAPS").props.children, "DOWN");
+    assert.equal(telemetry("GEAR").props.children, "UP");
+    assert.equal(telemetry("VIEW").props.children, "1ST PERSON");
+    assert.equal(telemetry("MODE").props.children, hudMode);
+    for (const label of ["THR", "SPD", "AGL", "STALL", "FLAPS", "GEAR", "BANK", "VIEW", "MODE"])
+      assert.match(telemetry(label).props.children, /^[ -~]+$/, label + " stays ASCII");
+  }
+  values.Instruments = original.replace("3인칭", "미래시점").replace("비행", "새모드");
+  assert.equal(telemetry("VIEW").props.children, "--");
+  assert.equal(telemetry("MODE").props.children, "--");
+  values.Instruments = original;
   values.Instruments = values.Instruments.replace("출력 100%", "WEP 110%");
   assert.equal(telemetry("THR").props.children, "110% WEP");
   assert.match(telemetry("THR").props.className, /runway_wep_/);

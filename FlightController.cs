@@ -132,9 +132,9 @@ namespace RunwaySkylines
                 if (canUsePlacementInput)
                 {
                     double now = Time.realtimeSinceStartupAsDouble;
-                    if (PlacementRotation.RotateHeld(kb.qKey.wasPressedThisFrame, kb.qKey.isPressed, now, ref _nextLeftRepeat))
+                    if (PlacementRotation.RotateHeld(Setting.Pressed(kb, FlightKey.YawLeft, true), Setting.Pressed(kb, FlightKey.YawLeft), now, ref _nextLeftRepeat))
                         turn -= PlacementRotation.CoarseRadians;
-                    if (PlacementRotation.RotateHeld(kb.eKey.wasPressedThisFrame, kb.eKey.isPressed, now, ref _nextRightRepeat))
+                    if (PlacementRotation.RotateHeld(Setting.Pressed(kb, FlightKey.YawRight, true), Setting.Pressed(kb, FlightKey.YawRight), now, ref _nextRightRepeat))
                         turn += PlacementRotation.CoarseRadians;
                     // The placement map covers the viewport, so controlOverWorld is false
                     // even over terrain. Raw wheel input is ours during this stage.
@@ -157,15 +157,16 @@ namespace RunwaySkylines
 
             // Ignore the click which launched the session and the cursor lock's first delta.
             var delta = mouse.delta.ReadValue() / Mathf.Max(1, Screen.height);
+            var flightKb = im != null && !im.hasInputFieldFocus ? kb : null;
             var input = new PilotInput {
                 Mouse = _armed ? new System.Numerics.Vector2(delta.x, delta.y) : default,
-                Pitch = Axis(kb.gKey.isPressed, kb.tKey.isPressed),
-                Yaw = Axis(kb.qKey.isPressed, kb.eKey.isPressed),
-                Roll = Axis(kb.aKey.isPressed, kb.dKey.isPressed),
-                Power = Axis(kb.sKey.isPressed, kb.wKey.isPressed),
-                ToggleFlaps = kb.fKey.wasPressedThisFrame,
-                ToggleGear = kb.lKey.wasPressedThisFrame,
-                ChangeView = kb.pKey.wasPressedThisFrame,
+                Pitch = Axis(Setting.Pressed(flightKb, FlightKey.PitchDown), Setting.Pressed(flightKb, FlightKey.PitchUp)),
+                Yaw = Axis(Setting.Pressed(flightKb, FlightKey.YawLeft), Setting.Pressed(flightKb, FlightKey.YawRight)),
+                Roll = Axis(Setting.Pressed(flightKb, FlightKey.RollLeft), Setting.Pressed(flightKb, FlightKey.RollRight)),
+                Power = Axis(Setting.Pressed(flightKb, FlightKey.PowerDown), Setting.Pressed(flightKb, FlightKey.PowerUp)),
+                ToggleFlaps = Setting.Pressed(flightKb, FlightKey.Flaps, true),
+                ToggleGear = Setting.Pressed(flightKb, FlightKey.Gear, true),
+                ChangeView = Setting.Pressed(flightKb, FlightKey.View, true),
                 Look = mouse.rightButton.isPressed,
                 Fire = _armed && (mouse.leftButton.isPressed || mouse.leftButton.wasPressedThisFrame)
             };
@@ -175,7 +176,7 @@ namespace RunwaySkylines
             _audio.Tick(Session.Pilot.Throttle, Session.Plane.Speed, Session.Plane.Grounded,
                 Session.Pilot.GearDown, Session.Plane.Crashed, Time.unscaledDeltaTime);
             if (Session.Pilot.ThirdPerson && PlacementRotation.WheelDelta(wheel) != 0)
-                _thirdPersonDistance = Mathf.Clamp(_thirdPersonDistance * ZoomFactor(wheel, 1.12f), 12f, 72f);
+                _thirdPersonDistance = Mathf.Clamp(_thirdPersonDistance * ZoomFactor(wheel, 1.12f), 8f, 72f);
             UpdateView();
             return true;
         }
