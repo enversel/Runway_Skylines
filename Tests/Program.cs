@@ -470,6 +470,61 @@ internal static class Program
             "climbing away from rising simulated terrain avoids warning");
     }
 
+    private static void BridgeSurfaces()
+    {
+        const float deck = 18f;
+        var surfaces = new LandingSurfaces();
+        void AddDeck(float y, float start, float end, float endHeight) =>
+            surfaces.AddStrip(new Vector3(-10, y, start), new Vector3(10, y, start),
+                new Vector3(-10, endHeight, end), new Vector3(10, endHeight, end));
+        AddDeck(deck, 0, 600, deck);
+        AddDeck(35, 100, 150, 35);
+        Check(surfaces.HeightBelow(0, 120, 50, Flat) == 35 &&
+            surfaces.HeightBelow(0, 120, 25, Flat) == deck &&
+            surfaces.HeightBelow(0, 120, 9, Flat) == 0,
+            "stacked road supports choose only the highest deck underneath");
+        Check(surfaces.HeightBelow(12, 120, 50, Flat) == 0, "no support beyond deck edge");
+        var origin = new Vector3(0, 45, 70);
+        var direction = Vector3.Normalize(new Vector3(0, -1, 1));
+        var ground = Takeoff.Pick(origin, direction, Flat);
+        var hit = surfaces.Pick(origin, direction, ground, Flat);
+        Check(hit.HasValue && Abs(hit.Value.Y - deck) < .001f && hit.Value.Z < ground.Value.Z,
+            "oblique placement selects visible deck before terrain hit");
+        origin = new Vector3(0, 45, 125);
+        hit = surfaces.Pick(origin, -Vector3.UnitY, Takeoff.Pick(origin, -Vector3.UnitY, Flat), Flat);
+        Check(hit.HasValue && hit.Value.Y == 35, "placement selects upper deck when roads overlap");
+
+        var groundTaxi = new FlightModel(new Vector3(0, 0, 20), 0, 12);
+        var pilot = new Controls();
+        for (int i = 0; i < 30; i++) groundTaxi.Step(pilot, Flat, surfaces);
+        Check(groundTaxi.Grounded && !groundTaxi.Crashed &&
+            Abs(groundTaxi.Position.Y - FlightModel.WheelHeight) < .001f,
+            "ground motion under bridge does not teleport to upper deck");
+
+        var aircraft = new FlightSession(new Vector3(0, deck, 0), 0);
+        for (int i = 0; i < 3600 && aircraft.Plane.Grounded && !aircraft.Plane.Crashed; i++)
+            aircraft.Advance(FlightModel.StepSeconds, new PilotInput { Power = 1, Pitch = 1 }, Flat, surfaces);
+        Check(!aircraft.Plane.Grounded && !aircraft.Plane.Crashed &&
+            aircraft.Plane.Position.Y >= deck + FlightModel.WheelHeight && aircraft.Plane.Position.Z < 450,
+            "bridge takeoff uses supported deck height");
+
+        var landing = new FlightModel(new Vector3(0, deck, 10), 0, 42, .25f);
+        for (int i = 0; i < 180; i++) landing.Step(pilot, Flat, surfaces);
+        Check(landing.Grounded && !landing.Crashed &&
+            Abs(landing.Position.Y - deck - FlightModel.WheelHeight) < .001f,
+            "descending aircraft lands on elevated deck, not ground below");
+
+        var end = new FlightModel(new Vector3(0, deck, 599.95f), 0, 12);
+        for (int i = 0; i < 10; i++) end.Step(pilot, Flat, surfaces);
+        Check(!end.Grounded && !end.Crashed && end.Position.Y > deck,
+            "rolling off deck releases contact instead of snapping to terrain");
+
+        surfaces.Clear();
+        AddDeck(10, 0, 100, 20);
+        Check(Abs(surfaces.HeightBelow(0, 40, 30, Flat) - 14f) < .001f,
+            "sloping deck interpolates its actual height");
+    }
+
     public static void Main()
     {
         CheckAircraft();
@@ -478,6 +533,7 @@ internal static class Program
         ThrottleControls();
         AudioMix();
         CalloutTests();
+        BridgeSurfaces();
         ControlsAndCamera();
         MouseGuidance();
         ArcadeTurnBoost();

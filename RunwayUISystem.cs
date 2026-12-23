@@ -84,7 +84,7 @@ namespace RunwaySkylines
             try
             {
                 _flight = new FlightController(World.GetOrCreateSystemManaged<CameraUpdateSystem>(),
-                    World.GetOrCreateSystemManaged<TerrainSystem>());
+                    World.GetOrCreateSystemManaged<TerrainSystem>(), World);
                 _flight.Start();
                 _notice.Update("");
                 _stage.Update((int)Stage.Preview);

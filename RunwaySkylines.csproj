@@ -29,6 +29,7 @@
     <Reference Include="Unity.InputSystem"><Private>false</Private></Reference>
     <Reference Include="Unity.Mathematics"><Private>false</Private></Reference>
     <Reference Include="Colossal.Mathematics"><Private>false</Private></Reference>
+    <Reference Include="Colossal.Collections"><Private>false</Private></Reference>
     <Reference Include="System.Numerics" Condition="'$(TargetFramework)' == 'net472'"><Private>false</Private></Reference>
     <Compile Remove="Tests\**\*.cs" />
     <Compile Remove="UI\**\*.cs" />

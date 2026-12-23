@@ -18,6 +18,7 @@ namespace RunwaySkylines
     {
         private readonly CameraUpdateSystem _cameras;
         private readonly TerrainSystem _terrain;
+        private readonly RoadDeckSampler _roadDecks;
         private readonly IGameCameraController _previous;
         private readonly CinematicCameraController _view;
         private readonly Vector3 _position, _rotation;
@@ -42,10 +43,11 @@ namespace RunwaySkylines
         public FlightSession Session => Setup.Session;
         public bool Active => _barrier != null;
 
-        public FlightController(CameraUpdateSystem cameras, TerrainSystem terrain)
+        public FlightController(CameraUpdateSystem cameras, TerrainSystem terrain, Unity.Entities.World world)
         {
             _cameras = cameras;
             _terrain = terrain;
+            _roadDecks = new RoadDeckSampler(world);
             _height = Height;
             _previous = cameras.activeCameraController;
             _view = cameras.cinematicCameraController;
@@ -84,6 +86,11 @@ namespace RunwaySkylines
             _view.dutch = 0;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
+            if (Setup.Point.HasValue)
+            {
+                var point = Setup.Point.Value;
+                Mod.Log.Info($"Runway Skylines launch surface: {point.Y:F2} m; terrain: {Height(point.X, point.Z):F2} m.");
+            }
             _audio.Begin();
             _calloutAudio.Begin();
             UpdateView();
@@ -130,7 +137,17 @@ namespace RunwaySkylines
             if (Setup.Stage == Stage.Preview)
             {
                 var ray = _cameras.activeCamera.ScreenPointToRay(mouse.position.ReadValue());
-                var ground = Takeoff.Pick(ToNumerics(ray.origin), ToNumerics(ray.direction), _height);
+                var origin = ToNumerics(ray.origin);
+                var direction = ToNumerics(ray.direction);
+                var terrainHit = Takeoff.Pick(origin, direction, _height);
+                // The ray can intersect a deck before its terrain hit, especially
+                // with an oblique camera. Query the ray corridor plus guide area.
+                // Cap the corridor even at distant city-camera zoom; the final
+                // portion covers practical bridge heights and the takeoff guide.
+                var end = terrainHit ?? (origin + direction * 2400f);
+                var start = end - direction * Math.Min(1200f, NVector.Distance(origin, end));
+                _roadDecks.Refresh(start, end, 500f, Time.unscaledTime);
+                var ground = _roadDecks.Surfaces.Pick(origin, direction, terrainHit, _height);
                 float turn = 0;
                 if (canUsePlacementInput)
                 {
@@ -147,7 +164,11 @@ namespace RunwaySkylines
                 else _nextLeftRepeat = _nextRightRepeat = 0;
                 Setup.Move(ground, turn);
                 if (ground.HasValue)
-                    _aircraft.Preview(ToUnity(ground.Value), Setup.Heading * Mathf.Rad2Deg, _height);
+                {
+                    var point = ground.Value;
+                    _aircraft.Preview(ToUnity(point), Setup.Heading * Mathf.Rad2Deg,
+                        (x, z) => _roadDecks.Surfaces.HeightBelow(x, z, point.Y + 1f, _height));
+                }
                 else _aircraft.HidePreview();
                 return true;
             }
@@ -175,17 +196,22 @@ namespace RunwaySkylines
                 Fire = _armed && (mouse.leftButton.isPressed || mouse.leftButton.wasPressedThisFrame)
             };
             if (!mouse.leftButton.isPressed) _armed = true;
-            Session.Advance(Time.unscaledDeltaTime, input, _height);
+            var position = Session.Plane.Position;
+            _roadDecks.Refresh(position, position, 450f, Time.unscaledTime);
+            Session.Advance(Time.unscaledDeltaTime, input, _height, _roadDecks.Surfaces);
             if (Session.Plane.Crashed) return false;
             _audio.Tick(Session.Pilot.Throttle, Session.Plane.Speed, Session.Plane.Grounded,
                 Session.Pilot.GearDown, Session.Plane.Crashed, Time.unscaledDeltaTime);
-            var cue = _callouts.Update(Session.Plane, Session.Pilot, _height, Time.unscaledDeltaTime);
+            var cue = _callouts.Update(Session.Plane, Session.Pilot, _height, Time.unscaledDeltaTime, SurfaceReference(Session.Plane.Position));
             _calloutAudio.Tick(cue, _callouts.WarningActive, Session.Plane.Grounded, Time.unscaledDeltaTime);
             if (Session.Pilot.ThirdPerson && PlacementRotation.WheelDelta(wheel) != 0)
                 _thirdPersonDistance = Mathf.Clamp(_thirdPersonDistance * ZoomFactor(wheel, 1.12f), 8f, 72f);
             UpdateView();
             return true;
         }
+
+        private float SurfaceReference(NVector p) =>
+            _roadDecks.Surfaces.HeightBelow(p.X, p.Z, p.Y - FlightModel.WheelHeight + .03f, _height);
 
         private static NVector ToNumerics(Vector3 v) => new NVector(v.x, v.y, v.z);
         private static Vector3 ToUnity(NVector v) => new Vector3(v.X, v.Y, v.Z);
@@ -203,7 +229,8 @@ namespace RunwaySkylines
             {
                 var orbit = body * Quaternion.Euler(12 - look.Y, look.X, 0);
                 var eye = position - orbit * Vector3.forward * _thirdPersonDistance;
-                eye.y = Mathf.Max(eye.y, Height(eye.x, eye.z) + 1.5f);
+                eye.y = Mathf.Max(eye.y,
+                    _roadDecks.Surfaces.HeightBelow(eye.x, eye.z, eye.y + .03f, _height) + 1.5f);
                 _view.position = eye;
                 _view.rotation = Quaternion.LookRotation(position + orbit * Vector3.up * 1.6f - eye,
                     orbit * Vector3.up).eulerAngles;
@@ -229,7 +256,7 @@ namespace RunwaySkylines
             float stall = FlightModel.StallSpeed(p.Y, pilot.Flaps) * 3.6f;
             string mode = pilot.Looking ? "둘러보기" : plane.Grounded ? "지상" : plane.Stalled ? "실속" : "비행";
             string power = pilot.Throttle > 1 ? "WEP" : "출력";
-            return $"{(pilot.ThirdPerson ? "3인칭" : "1인칭")}   {mode}   {plane.Speed * 3.6f:F0} km/h   AGL {p.Y - Height(p.X, p.Z):F0} m   " +
+            return $"{(pilot.ThirdPerson ? "3인칭" : "1인칭")}   {mode}   {plane.Speed * 3.6f:F0} km/h   AGL {p.Y - SurfaceReference(p):F0} m   " +
                 $"{power} {pilot.Throttle * 100:F0}%   실속 기준 {stall:F0} km/h\n" +
                 $"플랩 {(pilot.Flaps ? "전개" : "접힘")}   기어 {(pilot.GearDown ? "전개" : "접힘")}   " +
                 $"뱅크 {plane.Bank * Mathf.Rad2Deg:F0}°   발사 {Session.Bursts}";

@@ -95,7 +95,7 @@ namespace RunwaySkylines.Flight
             Plane = new FlightModel(groundPoint, heading);
         }
 
-        public void Advance(float seconds, PilotInput input, Func<float, float, float> terrain)
+        public void Advance(float seconds, PilotInput input, Func<float, float, float> terrain, LandingSurfaces surfaces = null)
         {
             Pilot.Sample(input);
             // A press can start and end between two physics ticks on high refresh rate displays.
@@ -107,7 +107,7 @@ namespace RunwaySkylines.Flight
             {
                 _remaining -= dt;
                 Pilot.Tick(input.Power);
-                Plane.Step(Pilot, terrain);
+                Plane.Step(Pilot, terrain, surfaces);
                 UpdateTracers(dt, terrain);
             }
         }

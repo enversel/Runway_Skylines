@@ -137,7 +137,7 @@ namespace RunwaySkylines.Flight
             return new Vector3(next.X * cos + next.Z * sin, next.Y, next.Z * cos - next.X * sin);
         }
 
-        public void Step(Controls pilot, Func<float, float, float> terrain)
+        public void Step(Controls pilot, Func<float, float, float> terrain, LandingSurfaces surfaces = null)
         {
             if (Crashed) return;
             const float dt = StepSeconds;
@@ -183,7 +183,20 @@ namespace RunwaySkylines.Flight
             }
 
             Vector3 next = Position + Velocity * dt;
-            float floor = terrain(next.X, next.Z) + WheelHeight;
+            float ground = terrain(next.X, next.Z);
+            float contactTolerance = .08f + speed * dt * .2f;
+            // A one-sided support can catch a descending aircraft from above,
+            // but must never pull an aircraft/ground vehicle up from underneath.
+            float wheelReference = Position.Y - WheelHeight;
+            float ceiling = Grounded ? wheelReference + contactTolerance : Max(wheelReference, next.Y - WheelHeight) + .015f;
+            float surface = surfaces == null ? ground : surfaces.HeightBelow(next.X, next.Z, ceiling, terrain);
+            float floor = surface + WheelHeight;
+            bool wasOnDeck = Grounded && surfaces != null &&
+                surfaces.HeightBelow(Position.X, Position.Z, wheelReference + .025f, terrain) > terrain(Position.X, Position.Z) + .15f;
+            // Rolling off a deck edge starts airborne motion instead of snapping
+            // the aircraft to the distant terrain under the bridge.
+            if (wasOnDeck && floor < Position.Y - contactTolerance)
+                Grounded = false;
             if (Grounded || next.Y <= floor)
             {
                 if (!Grounded)

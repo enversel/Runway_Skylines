@@ -44,16 +44,17 @@ namespace RunwaySkylines.Flight
             return false;
         }
 
-        public FlightCue Update(FlightModel plane, Controls controls, Func<float,float,float> terrain, float dt)
+        public FlightCue Update(FlightModel plane, Controls controls, Func<float,float,float> terrain, float dt, float? contactReference = null)
         {
-            float ground = terrain(plane.Position.X, plane.Position.Z);
+            float terrainGround = terrain(plane.Position.X, plane.Position.Z);
+            float ground = contactReference ?? terrainGround;
             float clearance = Math.Max(0, plane.Position.Y - ground - FlightModel.WheelHeight);
             float horizontal = (float)Math.Sqrt(plane.Velocity.X * plane.Velocity.X + plane.Velocity.Z * plane.Velocity.Z);
             // Existing in-game lift limit, not real-world aircraft data.
             float liftDemand = (controls.Flaps ? .62f : .24f) + 5.1f * plane.Alpha;
             float liftLimit = controls.Flaps ? 1.92f : 1.48f;
             bool nearStall = liftDemand >= liftLimit * .95f || liftDemand <= -1.14f;
-            bool terrainRisk = !plane.Grounded && RisingTerrainRisk(plane.Position, plane.Velocity, ground, terrain);
+            bool terrainRisk = !plane.Grounded && RisingTerrainRisk(plane.Position, plane.Velocity, terrainGround, terrain);
             return Evaluate(clearance, horizontal, plane.Velocity.Y, plane.Bank * Degrees, controls.GearDown,
                 plane.Grounded || plane.Crashed, nearStall, terrainRisk, dt);
         }
