@@ -10,6 +10,9 @@ namespace RunwaySkylines.Flight
     {
         private const float MaxElevation = 1.31f;
         private const float MaxLead = 1.55f;
+        private const float HalfHeight = .67451f; // tan(68 degrees / 2)
+        private float HorizontalScale => .44f * HalfHeight * _aspect;
+        private const float VerticalScale = .60f * HalfHeight;
         private float _heading, _elevation;
         private float _aspect = 16f / 9f;
         private Vector2 _movement;
@@ -33,6 +36,15 @@ namespace RunwaySkylines.Flight
 
         private static float Wrap(float angle) => (float)Atan2(Sin(angle), Cos(angle));
 
+        private Vector3 Direction() => new Vector3((float)(Sin(_heading) * Cos(_elevation)),
+            (float)Sin(_elevation), (float)(Cos(_heading) * Cos(_elevation)));
+
+        private Vector2 Project(Vector3 local)
+        {
+            var projection = new Vector2(local.X / HorizontalScale, local.Y / VerticalScale);
+            return projection / Max(Max(.01f, local.Z), projection.Length());
+        }
+
         public void Track(FlightModel plane, bool manualYaw, bool manualPitch)
         {
             if (!Active && _movement == Vector2.Zero) return;
@@ -44,29 +56,23 @@ namespace RunwaySkylines.Flight
             Active = true;
             if (_movement != Vector2.Zero)
             {
-                // Rotate screen input into the horizon frame, including during rollout.
-                float bank = plane.Bank;
-                float c = (float)Cos(bank), s = (float)Sin(bank);
+                // New mouse movement starts from the visible marker, not an invisible
+                // excess target outside the viewport. Between movements hold world direction.
+                var marker = Project(Vector3.Transform(Direction(), Quaternion.Conjugate(plane.Attitude)));
                 var delta = _movement * 1.5f;
+                var ray = Vector3.Normalize(new Vector3(marker.X * HorizontalScale + delta.X,
+                    marker.Y * VerticalScale + delta.Y, 1));
+                var world = Vector3.Transform(ray, plane.Attitude);
                 if (!manualYaw)
-                {
-                    float dx = (c * delta.X + s * delta.Y) / Max(.35f, (float)Cos(_elevation));
-                    _heading = Wrap(heading + Limit(Wrap(_heading - heading) + dx, -MaxLead, MaxLead));
-                }
+                    _heading = Wrap(heading + Limit(Wrap((float)Atan2(world.X, world.Z) - heading), -MaxLead, MaxLead));
                 if (!manualPitch)
-                    _elevation = Limit(_elevation + c * delta.Y - s * delta.X, -MaxElevation, MaxElevation);
+                    _elevation = Limit((float)Asin(Limit(world.Y, -1, 1)), -MaxElevation, MaxElevation);
                 _movement = Vector2.Zero;
             }
 
             Turn = Wrap(_heading - heading);
             Climb = _elevation - elevation;
-            var target = new Vector3((float)(Sin(_heading) * Cos(_elevation)), (float)Sin(_elevation),
-                (float)(Cos(_heading) * Cos(_elevation)));
-            var local = Vector3.Transform(target, Quaternion.Conjugate(plane.Attitude));
-            // HUD travel at a 68-degree vertical FOV. Clamp only the marker at the edge.
-            const float halfHeight = .67451f; // tan(68 degrees / 2)
-            var projection = new Vector2(local.X / (.44f * halfHeight * _aspect), local.Y / (.60f * halfHeight));
-            Cursor = projection / Max(Max(.01f, local.Z), projection.Length());
+            Cursor = Project(Vector3.Transform(Direction(), Quaternion.Conjugate(plane.Attitude)));
         }
     }
 }

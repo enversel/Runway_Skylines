@@ -89,9 +89,11 @@ namespace RunwaySkylines.Flight
             float available = pressure * WingArea * PeakLift(pilot.Flaps) / weight;
             float bankLimit = Min(72 * Rad, (float)Acos(1 / Max(1.02f, available * .87f)));
             float turnRate = aim.Turn * 1.25f;
-            float requestedBank = Limit((float)Atan(turnRate * Speed / Gravity), -bankLimit, bankLimit);
+            // Keep small mouse corrections shallow even at high in-game speeds.
+            float bankForError = Min(bankLimit, Abs(aim.Turn) * 3f);
+            float requestedBank = Limit((float)Atan(turnRate * Speed / Gravity), -bankForError, bankForError);
             float bankError = requestedBank - bank;
-            float roll = pilot.Roll != 0 ? pilot.Roll : Limit(bankError * 1.95f, -1, 1);
+            float roll = pilot.Roll != 0 ? pilot.Roll : Limit(bankError * 1.95f + _rates.Z * .5f, -1, 1);
             float upright = Max(.31f, (float)Cos(bank));
             // The rudder points down in a steep bank. Blend out yaw assistance
             // and retain positive lift when turning toward a lower target.

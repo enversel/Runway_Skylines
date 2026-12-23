@@ -170,6 +170,16 @@ namespace RunwaySkylines
                     Mod.Log.Info($"Player aircraft RSM3: {vertices} vertices, {indices / 3} triangles (gear included), " +
                         $"atlas {texture.width}x{texture.height}, mask {mask.width}x{mask.height}, " +
                         $"paint={paint.shader.name}, shadowPass={paint.FindPass("ShadowCaster") >= 0}, glass={glassShader?.name ?? "unavailable"}.");
+                    // Check both the material and scene light without changing the city's lighting.
+                    // RenderSettings.sun can be unassigned even if HDRP uses another directional light.
+                    var renderer = _highBody.GetComponent<MeshRenderer>();
+                    var sun = RenderSettings.sun;
+                    string sunInfo = sun == null ? "not assigned" :
+                        $"{sun.name}, enabled={sun.isActiveAndEnabled}, shadows={sun.shadows}, intensity={sun.intensity}, " +
+                        $"cullingMask=0x{sun.cullingMask:X}, renderingLayerMask=0x{sun.renderingLayerMask:X}";
+                    Mod.Log.Info($"Aircraft shadow: passEnabled={paint.GetShaderPassEnabled("ShadowCaster")}, " +
+                        $"cast={renderer.shadowCastingMode}, receive={renderer.receiveShadows}, layer={renderer.gameObject.layer}, " +
+                        $"renderingLayerMask=0x{renderer.renderingLayerMask:X}, sun={sunInfo}.");
                 }
             }
         }

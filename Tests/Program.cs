@@ -161,18 +161,18 @@ internal static class Program
         {
             // Cross the +/- pi seam. Issue a single diagonal command, then release.
             float start = sign * (PI - .08f);
-            var plane = new FlightModel(Vector3.Zero, start, 90, 800);
+            var plane = new FlightModel(Vector3.Zero, start, 90, 1800);
             var controls = new Controls();
             controls.Sample(new PilotInput { Mouse = new Vector2(sign * .28f, .13f), ToggleGear = true });
-            var target = Vector3.Transform(Vector3.UnitZ, Quaternion.CreateFromYawPitchRoll(
-                start + sign * .42f, -.195f, 0));
-            for (int i = 0; i < 720; i++)
+            var target = Vector3.Transform(Vector3.Normalize(new Vector3(sign * .42f, .195f, 1)),
+                Quaternion.CreateFromAxisAngle(Vector3.UnitY, start));
+            for (int i = 0; i < 1500; i++)
             {
                 if (i > 0) controls.Sample(default);
                 controls.Tick(1);
                 plane.Step(controls, Flat);
                 if (i == 119)
-                    Check(sign * plane.Bank > 55 * PI / 180 && controls.Aim.Length() > .25f &&
+                    Check(sign * plane.Bank > 25 * PI / 180 && controls.Aim.Length() > .25f &&
                         sign * controls.Target.Turn > .1f, "bank into held target across heading seam " + sign);
             }
             Check(Vector3.Distance(plane.Forward, target) < .01f && controls.Aim.Length() < .02f &&
@@ -182,12 +182,63 @@ internal static class Program
             Check(controls.Aim.Length() < .001f, "manual pitch and yaw rebase the previous destination " + sign);
         }
 
+        // A tiny mouse correction must not swing the aircraft almost sideways.
+        foreach (int sign in new[] { -1, 1 })
+        {
+            var fine = new FlightModel(Vector3.Zero, 0, 110, 1800);
+            var fineControls = new Controls();
+            fineControls.Sample(new PilotInput { Mouse = new Vector2(sign * .035f, 0), ToggleGear = true });
+            float peakBank = 0;
+            for (int i = 0; i < 1200; i++)
+            {
+                if (i > 0) fineControls.Sample(default);
+                fineControls.Tick(1);
+                fine.Step(fineControls, Flat);
+                peakBank = Max(peakBank, Abs(fine.Bank));
+            }
+            Check(peakBank < 14 * PI / 180 && Abs(fine.Bank) < .03f &&
+                fineControls.Aim.Length() < .02f, "small mouse correction stays shallow and settles " + sign);
+
+            var reverse = new FlightModel(Vector3.Zero, 0, 90, 1800);
+            var reverseControls = new Controls();
+            reverseControls.Sample(new PilotInput { Mouse = new Vector2(sign * .6f, 0), ToggleGear = true });
+            for (int i = 0; i < 120; i++)
+            {
+                if (i > 0) reverseControls.Sample(default);
+                reverseControls.Tick(1);
+                reverse.Step(reverseControls, Flat);
+            }
+            Check(sign * reverse.Bank > 30 * PI / 180, "large mouse turn still banks " + sign);
+            float before = sign * reverseControls.Aim.X;
+            reverseControls.Sample(new PilotInput { Mouse = new Vector2(-sign * .5f, 0) });
+            reverseControls.Target.Track(reverse, false, false);
+            Check(sign * reverseControls.Aim.X < before - .2f, "mouse marker changes immediately while banked " + sign);
+            float bankBefore = sign * reverse.Bank;
+            for (int i = 0; i < 120; i++)
+            {
+                reverseControls.Sample(default);
+                reverseControls.Tick(1);
+                reverse.Step(reverseControls, Flat);
+            }
+            Check(sign * reverse.Bank < bankBefore - 20 * PI / 180, "existing bank responds to new mouse target " + sign);
+        }
+
+        // A clipped HUD marker must respond immediately to an inward mouse movement.
+        var markerPlane = new FlightModel(Vector3.Zero, 0, 90, 800);
+        var markerControls = new Controls();
+        markerControls.Sample(new PilotInput { Mouse = new Vector2(.8f, 0) });
+        markerControls.Target.Track(markerPlane, false, false);
+        float edge = markerControls.Aim.X;
+        markerControls.Sample(new PilotInput { Mouse = new Vector2(-.05f, 0) });
+        markerControls.Target.Track(markerPlane, false, false);
+        Check(edge > .99f && markerControls.Aim.X < edge - .05f, "retarget clipped destination immediately");
+
         var slow = Fly(new PilotInput { Mouse = new Vector2(.4f, 0) }, 100, speed: 39);
         Check(Abs(slow.Bank) < .5f, "bank limited near stall");
         var taxi = new FlightSession(Vector3.Zero, 0);
         taxi.Advance(.003f, new PilotInput { Mouse = new Vector2(.12f, 0) }, Flat);
         for (int i = 0; i < 60; i++) taxi.Advance(.1f, new PilotInput { Power = 1 }, Flat);
-        Check(Abs(Atan2(taxi.Plane.Forward.X, taxi.Plane.Forward.Z) - .18f) < .002f &&
+        Check(Abs(Atan2(taxi.Plane.Forward.X, taxi.Plane.Forward.Z) - Atan(.18f)) < .002f &&
             taxi.Pilot.Aim.Length() < .005f, "mouse between physics ticks steers taxi to requested heading");
     }
 
