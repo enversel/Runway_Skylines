@@ -128,15 +128,33 @@ namespace RunwaySkylines
                 using (var reader = new BinaryReader(compressed))
                 {
                     if (reader.ReadUInt32() != 0x324D5352) throw new InvalidDataException("Player aircraft format");
+                    // The player's atlas is the only texture that bypasses the
+                    // global mipmap limit. Keep mipmaps for anti-aliasing.
                     var texture = Own(new Texture2D(2, 2, TextureFormat.RGBA32, true));
+                    texture.name = "RunwaySkylines.PlayerSpitfireAtlas";
+                    texture.ignoreMipmapLimit = true;
                     if (!ImageConversion.LoadImage(texture, reader.ReadBytes(reader.ReadInt32()), true))
                         throw new InvalidDataException("Player aircraft texture");
+                    texture.filterMode = FilterMode.Trilinear;
+                    texture.anisoLevel = 8;
+                    texture.mipMapBias = -.35f;
+                    texture.wrapMode = TextureWrapMode.Clamp;
                     paint.SetTexture(paint.HasProperty("_BaseColorMap") ? "_BaseColorMap" : "_MainTex", texture);
                     _highBody = ReadPart(reader, "PlayerSpitfire", paint, null, true);
                     _highBody.SetActive(false);
                     _highPropeller = ReadPart(reader, "PlayerPropeller", paint, _highBody, true);
                     _highLeft = ReadPart(reader, "PlayerGear_L", paint, _highBody, true);
                     _highRight = ReadPart(reader, "PlayerGear_R", paint, _highBody, true);
+                    int vertices = 0;
+                    uint indices = 0;
+                    foreach (var part in new[] { _highBody, _highPropeller, _highLeft, _highRight })
+                    {
+                        var mesh = part.GetComponent<MeshFilter>().sharedMesh;
+                        vertices += mesh.vertexCount;
+                        indices += mesh.GetIndexCount(0);
+                    }
+                    Mod.Log.Info($"Player aircraft RSM2: {vertices} vertices, {indices / 3} triangles (gear included), " +
+                        $"atlas {texture.width}x{texture.height}, ignoreMipmapLimit={texture.ignoreMipmapLimit}.");
                 }
             }
         }

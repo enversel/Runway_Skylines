@@ -175,7 +175,7 @@ namespace RunwaySkylines
             _audio.Tick(Session.Pilot.Throttle, Session.Plane.Speed, Session.Plane.Grounded,
                 Session.Pilot.GearDown, Session.Plane.Crashed, Time.unscaledDeltaTime);
             if (Session.Pilot.ThirdPerson && PlacementRotation.WheelDelta(wheel) != 0)
-                _thirdPersonDistance = Mathf.Clamp(_thirdPersonDistance * ZoomFactor(wheel, 1.12f), 12f, 72f);
+                _thirdPersonDistance = Mathf.Clamp(_thirdPersonDistance * ZoomFactor(wheel, 1.12f), 8f, 72f);
             UpdateView();
             return true;
         }
