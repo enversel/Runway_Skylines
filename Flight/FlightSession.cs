@@ -9,6 +9,7 @@ namespace RunwaySkylines.Flight
     public struct PilotInput
     {
         public Vector2 Mouse;
+        public Vector2 BailMove;
         public float Aspect;
         public float Yaw, Pitch, Roll, Power;
         public bool ToggleFlaps, ToggleGear, Fire, Look, ChangeView;

@@ -19,9 +19,13 @@ export function BailoutHud() {
     </div>;
   }
   const title = phase === BailPhase.Landed ? "착지 완료" : phase === BailPhase.Parachute ? "낙하산 전개" : "자유낙하";
+  // Cohtml can wrap adjacent React text nodes separately. Use each full
+  // line as a single string, as in the verified placement instructions.
+  const height = `AGL ${Math.round(feet ? altitude / .3048 : altitude)} ${feet ? "ft" : "m"} · ${thirdPerson ? "3인칭" : "1인칭"}`;
   return <div className={styles.status}>
     <div className={styles.title}>{title}</div>
-    <div>AGL {Math.round(feet ? altitude / .3048 : altitude)} {feet ? "ft" : "m"} · {thirdPerson ? "3인칭" : "1인칭"}</div>
-    <div>P 시점 · C 유지 둘러보기 · Esc 두 번 종료</div>
+    <div className={styles.statusLine}>{height}</div>
+    <div className={styles.statusLine}>WASD 이동 · P 시점</div>
+    <div className={styles.statusLine}>C 유지 둘러보기 · 착지 시 자동 복귀</div>
   </div>;
 }

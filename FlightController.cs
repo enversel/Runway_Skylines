@@ -30,6 +30,7 @@ namespace RunwaySkylines
         private InputBarrier _barrier;
         private TerrainHeightData _heights;
         private bool _armed, _ownsCamera;
+        private Vector3? _returnToLanding;
         private readonly bool _hideCursor;
         private readonly AircraftView _aircraft = new AircraftView();
         private readonly PilotView _pilotView = new PilotView();
@@ -39,6 +40,7 @@ namespace RunwaySkylines
         private ExitGesture _exit = new ExitGesture();
         private readonly FocusLookInput _lookInput = new FocusLookInput();
         private readonly FocusLookInput _bailInput = new FocusLookInput();
+        private readonly BailoutButtons _avatarButtons = new BailoutButtons();
         private bool _focusInterrupted, _reportedCityTextFocus;
         private Camera _cockpitCamera;
         private float _nearClip;
@@ -109,6 +111,7 @@ namespace RunwaySkylines
             _armed = false;
             _lookInput.Reset();
             _bailInput.Reset();
+            _avatarButtons.Reset();
             InputManager.instance.hideCursor = true;
             _cameras.activeCameraController = _view;
             _view.inputEnabled = false;
@@ -159,6 +162,7 @@ namespace RunwaySkylines
                 _armed = false;
                 _lookInput.Reset();
                 _bailInput.Reset();
+                _avatarButtons.Reset();
                 Session?.Bailout.CancelHold();
                 _exit = new ExitGesture();
                 _exitUntil = 0;
@@ -224,6 +228,7 @@ namespace RunwaySkylines
                 _armed = false;
                 _lookInput.Reset();
                 _bailInput.Reset();
+                _avatarButtons.Reset();
                 Session?.Bailout.CancelHold();
             }
             bool resuming = Suspended;
@@ -319,6 +324,19 @@ namespace RunwaySkylines
             };
             if (!mouse.leftButton.isPressed) _armed = true;
             bool wasBailed = Session.Bailout.Active;
+            if (wasBailed)
+            {
+                // Avatar uses fixed physical WASD/P/C. Do not inherit the
+                // aircraft's remappable action bindings or click-arming gate.
+                input.ChangeView = !resuming && _avatarButtons.View(kb.pKey.isPressed);
+                input.Look = !resuming && _avatarButtons.Look(kb.cKey.isPressed);
+                input.Mouse = !resuming ? new System.Numerics.Vector2(delta.x, delta.y) : default;
+                input.BailMove = resuming ? default : new System.Numerics.Vector2(
+                    Axis(kb.aKey.isPressed, kb.dKey.isPressed),
+                    Axis(kb.sKey.isPressed, kb.wKey.isPressed));
+                if (input.ChangeView)
+                    Mod.Log.Info($"Runway Skylines avatar P: view={(!Session.Bailout.ThirdPerson ? "third" : "first")}, phase={Session.Bailout.Phase}.");
+            }
             var position = wasBailed ? Session.Bailout.Position : Session.Plane.Position;
             _roadDecks.Refresh(position, position, 450f, Time.unscaledTime);
             float dt = resuming ? 0 : Mathf.Min(Time.unscaledDeltaTime, .1f);
@@ -330,7 +348,21 @@ namespace RunwaySkylines
                     _audio.Suspend(true);
                     _calloutAudio.Suspend(true);
                     _aircraft.HidePreview();
+                    _avatarButtons.Reset();
+                    // Observe released keys immediately so the very next
+                    // press can toggle, but do not inherit a held P/C.
+                    if (!kb.pKey.isPressed) _avatarButtons.View(false);
+                    if (!kb.cKey.isPressed) _avatarButtons.Look(false);
+                    Mod.Log.Info($"Runway Skylines avatar controls armed: WASD, P view, C look; firstView={(!Session.Bailout.ThirdPerson)}, pHeld={kb.pKey.isPressed}, cHeld={kb.cKey.isPressed}.");
                     Mod.Log.Info("Runway Skylines pilot bailout activated.");
+                }
+                if (Session.Bailout.Phase == BailoutPhase.Landed)
+                {
+                    _returnToLanding = ToUnity(Session.Bailout.Position);
+                    Mod.Log.Info($"Runway Skylines pilot touched down: {_returnToLanding.Value}; returning to city at landing location.");
+                    // End the temporary session through the usual UI/camera/input
+                    // cleanup; do not change the city's current simulation speed.
+                    return false;
                 }
                 UpdateBailoutView();
                 return true;
@@ -350,6 +382,26 @@ namespace RunwaySkylines
 
         private static NVector ToNumerics(Vector3 v) => new NVector(v.x, v.y, v.z);
         private static Vector3 ToUnity(NVector v) => new Vector3(v.X, v.Y, v.Z);
+
+        // The cinematic controller writes a target anchor, not the rendered
+        // camera. In CS2 1.7.0f1 SnapToTarget invalidates Cinemachine's previous
+        // state, bypassing its camera damping for the next evaluation. Both
+        // the moving model and its view need the same frame's pose.
+        private void ApplyOwnedCameraPose(Vector3 position, Quaternion rotation)
+        {
+            if (!_ownsCamera || Suspended || !ReferenceEquals(_cameras.activeCameraController, _view))
+                return;
+            _view.position = position;
+            _view.rotation = rotation.eulerAngles;
+            _view.SnapToTarget();
+            // UIUpdate may run after CameraUpdateSystem. Make the currently
+            // owned rendered camera match now, as well as the anchor that
+            // Cinemachine will consume on its next evaluation. No other
+            // camera/controller or global camera settings are modified.
+            var camera = _cameras.activeCamera;
+            if (camera != null)
+                camera.transform.SetPositionAndRotation(position, rotation);
+        }
 
         private void UpdateView()
         {
@@ -376,6 +428,9 @@ namespace RunwaySkylines
             }
             _noseDirection = body * Vector3.forward;
             _aircraft.Follow(position, body, plane, pilot);
+            // The visible cockpit seat is an airframe-local point, transformed
+            // with the same adjusted world pose as the aircraft. Keep it as the
+            // chase/free-look orbit centre and first-person eye, never the tail.
             var head = position + body * new Vector3(0, .435f, -1.465f);
             if (pilot.ThirdPerson)
             {
@@ -384,8 +439,7 @@ namespace RunwaySkylines
                 var eye = head - orbit * Vector3.forward * _thirdPersonDistance;
                 eye.y = Mathf.Max(eye.y,
                     _roadDecks.Surfaces.HeightBelow(eye.x, eye.z, eye.y + .03f, _height) + 1.5f);
-                _view.position = eye;
-                _view.rotation = Quaternion.LookRotation(head - eye, orbit * Vector3.up).eulerAngles;
+                ApplyOwnedCameraPose(eye, Quaternion.LookRotation(head - eye, orbit * Vector3.up));
             }
             else
             {
@@ -396,8 +450,7 @@ namespace RunwaySkylines
                     _nearClip = _cockpitCamera.nearClipPlane;
                 }
                 _cockpitCamera.nearClipPlane = Mathf.Min(_nearClip, .035f);
-                _view.position = head;
-                _view.rotation = (body * Quaternion.Euler(-look.Y, Mathf.Clamp(look.X,-115,115), 0)).eulerAngles;
+                ApplyOwnedCameraPose(head, body * Quaternion.Euler(-look.Y, Mathf.Clamp(look.X,-115,115), 0));
             }
         }
 
@@ -432,13 +485,11 @@ namespace RunwaySkylines
                 var eye = head - orbit * Vector3.forward * 11f;
                 eye.y = Mathf.Max(eye.y,
                     _roadDecks.Surfaces.HeightBelow(eye.x, eye.z, eye.y + .03f, _height) + 1.4f);
-                _view.position = eye;
-                _view.rotation = Quaternion.LookRotation(head - eye, orbit * Vector3.up).eulerAngles;
+                ApplyOwnedCameraPose(eye, Quaternion.LookRotation(head - eye, orbit * Vector3.up));
             }
             else
             {
-                _view.position = head;
-                _view.rotation = (body * Quaternion.Euler(-look.Y, Mathf.Clamp(look.X,-115,115), 0)).eulerAngles;
+                ApplyOwnedCameraPose(head, body * Quaternion.Euler(-look.Y, Mathf.Clamp(look.X,-115,115), 0));
             }
         }
 
@@ -497,7 +548,20 @@ namespace RunwaySkylines
                 if (_ownsCamera && _view != null)
                 {
                     if (ReferenceEquals(_cameras.activeCameraController, _view))
-                        _cameras.activeCameraController = _previous;
+                    {
+                        if (_returnToLanding.HasValue && ReferenceEquals(_previous, _cameras.gamePlayController))
+                        {
+                            // The native city camera's pivot is a world focus point.
+                            // Keep the player's original city zoom and rotation; only
+                            // change the location on a completed bailout.
+                            _cameras.gamePlayController.pivot = _returnToLanding.Value;
+                            _cameras.activeCameraController = _previous;
+                            // Reapply after activation in case the game matches controllers.
+                            _cameras.gamePlayController.pivot = _returnToLanding.Value;
+                            Mod.Log.Info($"Runway Skylines city camera returned at landing pivot {_cameras.gamePlayController.pivot}.");
+                        }
+                        else _cameras.activeCameraController = _previous;
+                    }
                     _view.inputEnabled = _input;
                     _view.collisionsEnabled = _collisions;
                     _view.position = _position;

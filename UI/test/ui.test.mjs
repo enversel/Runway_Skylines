@@ -145,8 +145,10 @@ test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async (
   assert.ok(find(bailHud(), n => n.props.style?.width === "50%"));
   Object.assign(values, { BailPhase: 0, BailProgress: 0 });
   assert.equal(bailHud(), null);
-  Object.assign(values, { BailPhase: 1, BailAltitude: 500, BailThirdPerson: false });
+  Object.assign(values, { BailPhase: 1, BailAltitude: 500, BailThirdPerson: false, Feet: false });
   assert.ok(find(bailHud(), n => n.props.children === "자유낙하"));
+  assert.ok(find(bailHud(), n => n.props.children === "AGL 500 m · 1인칭"));
+  assert.ok(find(bailHud(), n => n.props.children === "WASD 이동 · P 시점"));
   assert.equal(telemetry("THR"), undefined);
   assert.equal(find(Menu(), n => n.props["aria-label"] === "Viewport center"), undefined);
   Object.assign(values, { BailPhase: 2, BailThirdPerson: true });

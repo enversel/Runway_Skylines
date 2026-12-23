@@ -49,7 +49,7 @@ namespace RunwaySkylines.Flight
             if (!Active) return;
             if (input.ChangeView) ThirdPerson = !ThirdPerson;
             LookAngles = input.Look
-                ? Vector2.Clamp(LookAngles + input.Mouse * 3.2f,
+                ? Vector2.Clamp(LookAngles + input.Mouse * 6f,
                     new Vector2(-(float)PI, -1.48f), new Vector2((float)PI, 1.48f))
                 : Vector2.Zero;
             if (Phase == BailoutPhase.Landed) return;
@@ -67,9 +67,18 @@ namespace RunwaySkylines.Flight
             float target = Phase == BailoutPhase.Freefall ? -20f : -4f;
             float follow = 1f - (float)Exp(-dt * (Phase == BailoutPhase.Freefall ? 2f : 5f));
             _velocity.Y += (target - _velocity.Y) * follow;
+            // WASD moves the fictional avatar along the game camera heading
+            // without changing the automatic descent. Normalize diagonals.
+            Vector2 move = input.BailMove;
+            if (move.LengthSquared() > 1f) move = Vector2.Normalize(move);
+            float angle = Heading + LookAngles.X;
+            float sin = (float)Sin(angle), cos = (float)Cos(angle);
+            float speed = Phase == BailoutPhase.Freefall ? 3f : 4.5f;
+            Vector2 desired = new Vector2(cos * move.X + sin * move.Y,
+                -sin * move.X + cos * move.Y) * speed;
             float drift = (float)Exp(-dt * (Phase == BailoutPhase.Freefall ? .7f : 2f));
-            _velocity.X *= drift;
-            _velocity.Z *= drift;
+            _velocity.X = desired.X + (_velocity.X - desired.X) * drift;
+            _velocity.Z = desired.Y + (_velocity.Z - desired.Y) * drift;
             var next = Position + _velocity * dt;
             // Preserve one-sided bridge support: the avatar can land on a deck
             // approached from above, never jump to an overhead deck.

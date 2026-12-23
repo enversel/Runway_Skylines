@@ -662,6 +662,58 @@ internal static class Program
         }
     }
 
+    private static void BailoutControlChecks()
+    {
+        var keys = new BailoutButtons();
+        Check(!keys.View(true) && !keys.Look(true), "avatar neither toggles nor looks on stale held input");
+        Check(!keys.View(false) && keys.View(true) && !keys.View(true), "avatar P toggles once per held transition");
+        Check(!keys.View(false) && keys.View(true), "avatar P toggles again after release");
+        Check(!keys.Look(false) && keys.Look(true) && keys.Look(true) && !keys.Look(false),
+            "avatar C follows held state without a press-frame event");
+        keys.Reset();
+        Check(!keys.View(true) && !keys.Look(true), "focus interruption requires a fresh avatar P/C press");
+        Check(!keys.View(false) && keys.View(true) && !keys.Look(false) && keys.Look(true), "avatar P/C recover after neutral");
+
+        PilotBailout Start()
+        {
+            var plane = new FlightModel(Vector3.Zero, 0, 0, 200);
+            var b = new PilotBailout();
+            for (int i = 0; i < 30; i++) b.Hold(.1f, true, plane, true);
+            return b;
+        }
+        var looking = Start();
+        looking.Advance(.1f, new PilotInput { ChangeView = true, Look = true, Mouse = new Vector2(.15f, .05f) }, Flat, null);
+        Check(!looking.ThirdPerson && looking.LookAngles.X > .8f, "avatar P enters first-person and camera reacts to modest C mouse movement");
+        looking.Advance(.1f, new PilotInput { ChangeView = true }, Flat, null);
+        Check(looking.ThirdPerson && looking.LookAngles == Vector2.Zero, "avatar P returns third-person and C release recenters view");
+        Vector3 Move(Vector2 direction, int frames)
+        {
+            var b = Start();
+            var initial = b.Position;
+            for (int i = 0; i < frames; i++) b.Advance(.1f, new PilotInput { BailMove = direction }, Flat, null);
+            return b.Position - initial;
+        }
+        var right = Move(Vector2.UnitX, 20);
+        var left = Move(-Vector2.UnitX, 20);
+        var forward = Move(Vector2.UnitY, 20);
+        var back = Move(-Vector2.UnitY, 20);
+        Check(right.X > 2 && left.X < -2 && forward.Z > 2 && back.Z < -2,
+            "all four WASD directions move descending avatar without changing aircraft");
+        var diagonal = Move(Vector2.One, 20);
+        Check(Abs(new Vector2(diagonal.X, diagonal.Z).Length() - right.X) < .01f,
+            "avatar diagonal speed is normalized");
+        Check(Abs(diagonal.Y - Move(Vector2.Zero, 20).Y) < .01f,
+            "avatar steering does not change automatic descent");
+        var release = Start();
+        for (int i = 0; i < 30; i++) release.Advance(.1f, new PilotInput { BailMove = Vector2.UnitX }, Flat, null);
+        float moving = release.Position.X;
+        for (int i = 0; i < 10; i++) release.Advance(.1f, default, Flat, null);
+        float slowing = release.Position.X;
+        for (int i = 0; i < 10; i++) release.Advance(.1f, default, Flat, null);
+        Check(slowing > moving && release.Position.X - slowing < slowing - moving,
+            "avatar movement decelerates smoothly when WASD released");
+    }
+
     private static void BailoutChecks()
     {
         var airplane = new FlightModel(Vector3.Zero, .6f, 70, 100);
@@ -715,6 +767,7 @@ internal static class Program
 
     public static void Main()
     {
+        BailoutControlChecks();
         BailoutChecks();
         MotionChecks();
         FocusLookChecks();
