@@ -7,7 +7,7 @@ using Object = UnityEngine.Object;
 
 namespace RunwaySkylines
 {
-    // Session-local sound only. Embedded CC0-derived Vorbis files are decoded by Unity.
+    // Session-local sound only. Embedded Vorbis files are decoded by Unity.
     // No game data writes; load failures leave flight playable without audio.
     internal sealed class FlightAudio : IDisposable
     {
@@ -17,7 +17,10 @@ namespace RunwaySkylines
             "spitfire_engine_mid_loop",
             "spitfire_engine_high_loop",
             "spitfire_gear_roll_loop",
-            "spitfire_gear_touchdown"
+            "spitfire_gear_touchdown",
+            "spitfire_gear_actuator",
+            "spitfire_flaps_actuator",
+            "spitfire_wind_loop"
         };
 
         private readonly UnityWebRequest[] _requests = new UnityWebRequest[Names.Length];
@@ -27,6 +30,16 @@ namespace RunwaySkylines
         private GameObject _root;
         private bool _begun, _ready, _disposed, _wasGrounded = true;
         private float _elapsed;
+        private bool _gearCommand = true, _flapCommand;
+        public void Suspend(bool value)
+        {
+            foreach (var source in _sources)
+                if (source != null)
+                {
+                    if (value) source.Pause();
+                    else source.UnPause();
+                }
+        }
         private static float Master => .80f * Mathf.Clamp01((Mod.Settings?.SoundVolumePercent ?? 100) / 100f);
 
         public void Begin()
@@ -77,7 +90,7 @@ namespace RunwaySkylines
                 _sources[i] = source;
                 source.playOnAwake = false;
                 source.spatialBlend = 0f; // player-centric audio stays consistent between camera views.
-                source.loop = i >= 1 && i <= 4;
+                source.loop = (i >= 1 && i <= 4) || i == 8;
                 source.clip = clip;
                 source.volume = source.loop ? 0 : Master;
                 if (source.loop)
@@ -94,8 +107,10 @@ namespace RunwaySkylines
             // on Unity backends with different download-handler lifetime behavior.
         }
 
-        public void Tick(float throttle, float speed, bool grounded, bool gearDown, bool crashed, float dt)
+        public void Tick(FlightModel plane, Controls pilot, float dt)
         {
+            float throttle = pilot.Throttle, speed = plane.Speed;
+            bool grounded = plane.Grounded, gearDown = plane.Motion.GearLocked, crashed = plane.Crashed;
             if (!_begun || _disposed) return;
             _elapsed += Mathf.Max(0, dt);
             bool touchdown = FlightAudioMix.Touchdown(_wasGrounded, grounded, gearDown, crashed);
@@ -113,6 +128,9 @@ namespace RunwaySkylines
                 Set(2, mix.Mid, mix.Pitch, dt);
                 Set(3, mix.High, mix.Pitch, dt);
                 Set(4, mix.Roll, mix.RollPitch, dt);
+                Actuator(6, ref _gearCommand, pilot.GearDown, plane.Motion.Gear);
+                Actuator(7, ref _flapCommand, pilot.Flaps, plane.Motion.Flap);
+                Set(8, FlightAudioMix.Wind(speed, pilot.ThirdPerson), .85f + Mathf.Clamp01(speed/160) * .35f, dt);
                 // Short launch cue yields to the responsive engine layers during acceleration.
                 _sources[0].volume = Master == 0 ? 0 : FlightAudioMix.Follow(_sources[0].volume,
                     Master * Mathf.Lerp(.80f, .12f, Mathf.Clamp01(throttle * 2)), dt);
@@ -121,6 +139,18 @@ namespace RunwaySkylines
                     _sources[5].PlayOneShot(_clips[5], .85f);
             }
             catch (Exception ex) { Disable(ex); }
+        }
+
+        private void Actuator(int index, ref bool previous, bool down, float position)
+        {
+            var source = _sources[index];
+            source.volume = Master * .86f;
+            if (previous == down) return;
+            previous = down;
+            source.Stop();
+            // On reversal skip the already travelled fraction so the lock coincides with the stop.
+            source.timeSamples = (int)((source.clip.samples-1) * (down ? position : 1-position));
+            source.Play();
         }
 
         private void Set(int index, float weight, float pitch, float dt)

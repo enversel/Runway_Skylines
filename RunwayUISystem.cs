@@ -14,7 +14,8 @@ namespace RunwaySkylines
     public sealed partial class RunwayUISystem : UISystemBase
     {
         private const string Group = "RunwaySkylines";
-        private ValueBinding<bool> _menuOpen;
+        private ValueBinding<bool> _menuOpen, _cityUI, _hints, _feet, _exitPending;
+        private ValueBinding<float> _bank;
         private ValueBinding<int> _stage;
         private ValueBinding<string> _instruments, _tracers, _notice, _flightHint, _rotationKeys, _takeoffHint;
         private ValueBinding<float> _aimX, _aimY;
@@ -25,6 +26,15 @@ namespace RunwaySkylines
         {
             base.OnCreate();
             AddBinding(_menuOpen = new ValueBinding<bool>(Group, "MenuOpen", false));
+            AddBinding(_cityUI = new ValueBinding<bool>(Group, "CityUI", true));
+            AddBinding(_hints = new ValueBinding<bool>(Group, "Hints", true));
+            AddBinding(_feet = new ValueBinding<bool>(Group, "Feet", false));
+            AddBinding(_exitPending = new ValueBinding<bool>(Group, "ExitPending", false));
+            AddBinding(_bank = new ValueBinding<float>(Group, "Bank", 0f));
+            AddBinding(new TriggerBinding(Group, "ToggleCityUI", () => _cityUI.Update(!_cityUI.value)));
+            AddBinding(new TriggerBinding(Group, "ToggleHints", () => _hints.Update(!_hints.value)));
+            AddBinding(new TriggerBinding(Group, "UseFeet", () => _feet.Update(true)));
+            AddBinding(new TriggerBinding(Group, "UseMeters", () => _feet.Update(false)));
             AddBinding(_stage = new ValueBinding<int>(Group, "Stage", 0));
             AddBinding(_instruments = new ValueBinding<string>(Group, "Instruments", ""));
             AddBinding(_tracers = new ValueBinding<string>(Group, "Tracers", ""));
@@ -68,8 +78,11 @@ namespace RunwaySkylines
                     }
                     return;
                 }
-                _instruments.Update(_flight.Instruments());
+                _exitPending.Update(_flight.ExitPending);
+                if (_flight.Suspended) return;
+                _instruments.Update(_flight.Instruments(_feet.value));
                 if (_flight.Session == null) return;
+                _bank.Update(_flight.Session.Plane.Bank * UnityEngine.Mathf.Rad2Deg);
                 var aim = _flight.Session.Pilot.Aim;
                 _aimX.Update(aim.X);
                 _aimY.Update(aim.Y);
@@ -134,6 +147,8 @@ namespace RunwaySkylines
             try { flight.Dispose(); }
             catch (Exception ex) { Mod.Log.Error(ex.ToString()); }
             _stage.Update((int)Stage.Closed);
+            _exitPending.Update(false);
+            _bank.Update(0);
             _aimX.Update(0);
             _aimY.Update(0);
             _instruments.Update("");
@@ -142,8 +157,12 @@ namespace RunwaySkylines
 
         protected override void OnStopRunning()
         {
-            StopFlight();
-            SetMenuOpen(false);
+            if (IsCityReady()) _flight?.Suspend();
+            else
+            {
+                StopFlight();
+                SetMenuOpen(false);
+            }
             base.OnStopRunning();
         }
 

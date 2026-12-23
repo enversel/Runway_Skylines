@@ -35,6 +35,12 @@ namespace RunwaySkylines
         private readonly FlightAudio _audio = new FlightAudio();
         private readonly FlightCallouts _callouts = new FlightCallouts();
         private readonly FlightCalloutAudio _calloutAudio = new FlightCalloutAudio();
+        private readonly ExitGesture _exit = new ExitGesture();
+        private Camera _cockpitCamera;
+        private float _nearClip;
+        public bool Suspended { get; private set; }
+        public bool ExitPending { get; private set; }
+        private double _exitUntil;
         private int _frame = -1;
         private double _nextLeftRepeat, _nextRightRepeat;
         private float _thirdPersonDistance = 21f;
@@ -78,6 +84,21 @@ namespace RunwaySkylines
         {
             if (!Setup.Launch()) return;
             _ownsCamera = true;
+            AttachCamera();
+            if (Setup.Point.HasValue)
+            {
+                var point = Setup.Point.Value;
+                Mod.Log.Info($"Runway Skylines launch surface: {point.Y:F2} m; terrain: {Height(point.X, point.Z):F2} m.");
+            }
+            _audio.Begin();
+            _calloutAudio.Begin();
+            if (_cameras.activeCamera != null) UpdateView();
+            else Suspend();
+        }
+
+        private void AttachCamera()
+        {
+            _armed = false;
             InputManager.instance.hideCursor = true;
             _cameras.activeCameraController = _view;
             _view.inputEnabled = false;
@@ -86,14 +107,6 @@ namespace RunwaySkylines
             _view.dutch = 0;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
-            if (Setup.Point.HasValue)
-            {
-                var point = Setup.Point.Value;
-                Mod.Log.Info($"Runway Skylines launch surface: {point.Y:F2} m; terrain: {Height(point.X, point.Z):F2} m.");
-            }
-            _audio.Begin();
-            _calloutAudio.Begin();
-            UpdateView();
         }
 
         private float Height(float x, float z) =>
@@ -118,17 +131,68 @@ namespace RunwaySkylines
             camera.zoom = Mathf.Clamp(camera.zoom * ZoomFactor(wheel, 1.18f), range.min, range.max);
         }
 
+        public bool Suspend()
+        {
+            if (!Suspended)
+            {
+                _audio.Suspend(true);
+                _calloutAudio.Suspend(true);
+                RestoreClip();
+                _armed = false;
+                Suspended = true;
+            }
+            return true;
+        }
+
+        private void RestoreClip()
+        {
+            if (_cockpitCamera != null) _cockpitCamera.nearClipPlane = _nearClip;
+            _cockpitCamera = null;
+        }
+
         public bool Update()
         {
             var kb = Keyboard.current;
             var mouse = Mouse.current;
-            if (!Active || !Application.isFocused || _cameras.activeCamera == null ||
-                _cameras.activeCameraController != (_ownsCamera ? _view : _previous) ||
-                kb == null || mouse == null || kb.escapeKey.wasPressedThisFrame)
-                return false;
+            if (!Active) return false;
             if (_frame == Time.frameCount) return true;
             _frame = Time.frameCount;
+            double clock = Time.realtimeSinceStartupAsDouble;
+            ExitPending = clock < _exitUntil;
+            if (!Application.isFocused || kb == null)
+                return Suspend();
+            if (kb.escapeKey.wasPressedThisFrame)
+            {
+                if (_exit.Press(clock)) return false;
+                _exitUntil = clock + 1;
+                ExitPending = true;
+            }
 
+            if (mouse == null || _cameras.activeCamera == null || InputManager.instance == null)
+                return Suspend();
+            var expected = _ownsCamera ? _view : _previous;
+            if (!ReferenceEquals(_cameras.activeCameraController, expected))
+            {
+                // Let capture/photo controllers finish. Reclaim only our original gameplay camera.
+                if (!_ownsCamera || !ReferenceEquals(_cameras.activeCameraController, _previous))
+                    return Suspend();
+                AttachCamera();
+                if (_cameras.activeCamera == null) return Suspend();
+            }
+            if (_ownsCamera && (Suspended || Cursor.lockState != CursorLockMode.Locked || Cursor.visible))
+            {
+                InputManager.instance.hideCursor = true;
+                Cursor.lockState = CursorLockMode.Locked;
+                Cursor.visible = false;
+                _armed = false;
+            }
+            bool resuming = Suspended;
+            if (resuming)
+            {
+                _audio.Suspend(false);
+                _calloutAudio.Suspend(false);
+                Suspended = false;
+            }
             _heights = _terrain.GetHeightData();
             float wheel = mouse.scroll.ReadValue().y;
             bool shift = kb.leftShiftKey.isPressed || kb.rightShiftKey.isPressed;
@@ -198,12 +262,12 @@ namespace RunwaySkylines
             if (!mouse.leftButton.isPressed) _armed = true;
             var position = Session.Plane.Position;
             _roadDecks.Refresh(position, position, 450f, Time.unscaledTime);
-            Session.Advance(Time.unscaledDeltaTime, input, _height, _roadDecks.Surfaces);
+            float dt = resuming ? 0 : Mathf.Min(Time.unscaledDeltaTime, .1f);
+            Session.Advance(dt, input, _height, _roadDecks.Surfaces);
             if (Session.Plane.Crashed) return false;
-            _audio.Tick(Session.Pilot.Throttle, Session.Plane.Speed, Session.Plane.Grounded,
-                Session.Pilot.GearDown, Session.Plane.Crashed, Time.unscaledDeltaTime);
-            var cue = _callouts.Update(Session.Plane, Session.Pilot, _height, Time.unscaledDeltaTime, SurfaceReference(Session.Plane.Position));
-            _calloutAudio.Tick(cue, _callouts.WarningActive, Session.Plane.Grounded, Time.unscaledDeltaTime);
+            _audio.Tick(Session.Plane, Session.Pilot, dt);
+            var cue = _callouts.Update(Session.Plane, Session.Pilot, _height, dt, SurfaceReference(Session.Plane.Position));
+            _calloutAudio.Tick(cue, _callouts.WarningActive, Session.Plane.Grounded, dt);
             if (Session.Pilot.ThirdPerson && PlacementRotation.WheelDelta(wheel) != 0)
                 _thirdPersonDistance = Mathf.Clamp(_thirdPersonDistance * ZoomFactor(wheel, 1.12f), 8f, 72f);
             UpdateView();
@@ -224,25 +288,48 @@ namespace RunwaySkylines
             var body = new Quaternion(q.X, q.Y, q.Z, q.W);
             var look = pilot.LookAngles * Mathf.Rad2Deg;
             var position = ToUnity(plane.Position);
-            _aircraft.Follow(position, body, pilot.ThirdPerson, pilot.GearDown, pilot.Throttle);
+            // Blend to the three-point stance around the main axle near contact.
+            // SurfaceReference uses the same one-sided bridge deck as the solver.
+            float floor = SurfaceReference(plane.Position);
+            float ground = Mathf.SmoothStep(0, 1, 1 - (position.y - FlightModel.WheelHeight - floor) / 2)
+                * Mathf.SmoothStep(0, 1, plane.Motion.Gear);
+            if (ground > 0)
+            {
+                var level = Quaternion.Euler(0, body.eulerAngles.y, 0);
+                var tail = position - level * Vector3.forward * 5.65f;
+                float rise = _roadDecks.Surfaces.HeightBelow(tail.x, tail.z, floor + 1f, _height) - floor;
+                if (Mathf.Abs(rise) > 1) rise = 0;
+                float pitch = FlightMotion.GroundPitch(rise);
+                body = Quaternion.Slerp(body, level * Quaternion.Euler(-pitch * Mathf.Rad2Deg, 0, 0), ground);
+                position.y += ground * (FlightMotion.GroundHeight(pitch) - FlightModel.WheelHeight);
+            }
+            _aircraft.Follow(position, body, plane, pilot);
+            var head = position + body * new Vector3(0, .435f, -1.465f);
             if (pilot.ThirdPerson)
             {
+                RestoreClip();
                 var orbit = body * Quaternion.Euler(12 - look.Y, look.X, 0);
-                var eye = position - orbit * Vector3.forward * _thirdPersonDistance;
+                var eye = head - orbit * Vector3.forward * _thirdPersonDistance;
                 eye.y = Mathf.Max(eye.y,
                     _roadDecks.Surfaces.HeightBelow(eye.x, eye.z, eye.y + .03f, _height) + 1.5f);
                 _view.position = eye;
-                _view.rotation = Quaternion.LookRotation(position + orbit * Vector3.up * 1.6f - eye,
-                    orbit * Vector3.up).eulerAngles;
+                _view.rotation = Quaternion.LookRotation(head - eye, orbit * Vector3.up).eulerAngles;
             }
             else
             {
-                _view.position = position + body * new Vector3(0, .95f, -1.25f);
-                _view.rotation = (body * Quaternion.Euler(-look.Y, look.X, 0)).eulerAngles;
+                if (_cockpitCamera != _cameras.activeCamera)
+                {
+                    RestoreClip();
+                    _cockpitCamera = _cameras.activeCamera;
+                    _nearClip = _cockpitCamera.nearClipPlane;
+                }
+                _cockpitCamera.nearClipPlane = Mathf.Min(_nearClip, .035f);
+                _view.position = head;
+                _view.rotation = (body * Quaternion.Euler(-look.Y, Mathf.Clamp(look.X,-115,115), 0)).eulerAngles;
             }
         }
 
-        public string Instruments()
+        public string Instruments(bool feet)
         {
             if (Session == null)
             {
@@ -253,12 +340,15 @@ namespace RunwaySkylines
             var plane = Session.Plane;
             var pilot = Session.Pilot;
             var p = plane.Position;
-            float stall = FlightModel.StallSpeed(p.Y, pilot.Flaps) * 3.6f;
+            float stall = FlightModel.StallSpeed(p.Y, plane.Motion.Flap) * 3.6f;
             string mode = pilot.Looking ? "둘러보기" : plane.Grounded ? "지상" : plane.Stalled ? "실속" : "비행";
+            float agl = p.Y - SurfaceReference(p);
+            string altitude = feet ? $"{agl / .3048f:F0} ft" : $"{agl:F0} m";
+            string Extension(float fraction) => fraction >= .999f ? "전개" : fraction <= .001f ? "접힘" : "작동";
             string power = pilot.Throttle > 1 ? "WEP" : "출력";
-            return $"{(pilot.ThirdPerson ? "3인칭" : "1인칭")}   {mode}   {plane.Speed * 3.6f:F0} km/h   AGL {p.Y - SurfaceReference(p):F0} m   " +
+            return $"{(pilot.ThirdPerson ? "3인칭" : "1인칭")}   {mode}   {plane.Speed * 3.6f:F0} km/h   AGL {altitude}   " +
                 $"{power} {pilot.Throttle * 100:F0}%   실속 기준 {stall:F0} km/h\n" +
-                $"플랩 {(pilot.Flaps ? "전개" : "접힘")}   기어 {(pilot.GearDown ? "전개" : "접힘")}   " +
+                $"플랩 {Extension(plane.Motion.Flap)}   기어 {Extension(plane.Motion.Gear)}   " +
                 $"뱅크 {plane.Bank * Mathf.Rad2Deg:F0}°   발사 {Session.Bursts}";
         }
 
@@ -286,6 +376,7 @@ namespace RunwaySkylines
             if (!Active) return;
             try
             {
+                RestoreClip();
                 if (_ownsCamera && _view != null)
                 {
                     if (ReferenceEquals(_cameras.activeCameraController, _view))

@@ -30,6 +30,9 @@ namespace RunwaySkylines.Flight
                 roll * .62f, .96f + .12f * (power / 1.10f), .82f + .24f * Smooth01(speed / 30f));
         }
 
+        public static float Wind(float speed, bool thirdPerson) =>
+            thirdPerson ? 0 : .74f * Smooth01(speed / 155f);
+
         public static float Follow(float current, float target, float seconds, float response = 8f)
         {
             return current + (target - current) * (1 - (float)Math.Exp(-response * Math.Max(0, seconds)));

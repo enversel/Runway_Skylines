@@ -5,9 +5,10 @@ Only visible aircraft art, no photo stage, camera or simulation data is exported
 import bpy
 from mathutils import Vector
 from pathlib import Path
-from PIL import Image, ImageChops
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 from io import BytesIO
 import gzip
+import math
 import struct
 import sys
 
@@ -34,7 +35,7 @@ placements = {}
 mats = sorted((m for m in bpy.data.materials if m.use_nodes), key=lambda m:m.name)
 paint_mats = [m for m in mats if any(n.type=="TEX_IMAGE" and n.image and not n.image.name.endswith("_height.png") for n in m.node_tree.nodes)]
 plain_mats = [m for m in mats if m not in paint_mats]
-assert len(paint_mats) <= 11
+assert len(paint_mats) <= 10
 
 def pad_tile(tile, gutter):
     # Duplicate the outer rows/columns to avoid color and mask bleed between UV islands.
@@ -94,6 +95,40 @@ for i,mat in enumerate(plain_mats):
     placements[mat.name]=(x+64,y+64,0,0)
 placements["__default"]=(W-64,H-64,0,0)
 
+# Use the spare eleventh tile for readable instrument faces. Project onto the
+# actual gauge cylinders in pilot view, keeping a border around every dial.
+def instrument_faces():
+    ink = (245,238,203)
+    small = ImageFont.load_default(size=18)
+    label = ImageFont.load_default(size=24)
+    for i,(title, low, high) in enumerate((
+            ("BANK",-180,180), ("VSI",-50,50), ("PWR",0,110),
+            ("ALT",0,1000), ("KM/H",0,700), ("",0,10))):
+        dial = Image.new("RGB",(320,320),(17,23,21))
+        pen = ImageDraw.Draw(dial)
+        def polar(radius):
+            return (160+radius*math.cos(a),160-radius*math.sin(a))
+        for tick in range(41):
+            a = math.radians(230-7*tick)
+            major = tick % 5 == 0
+            pen.line([polar(121 if major else 130),polar(141)], fill=ink, width=5 if major else 2)
+            if tick % 10 == 0:
+                value = round(low+(high-low)*tick/40)
+                pen.text(polar(97),str(value),font=small,anchor="mm",fill=ink)
+        pen.text((160,213),title,font=label,anchor="mm",fill=ink)
+        pen.ellipse((151,151,169,169), fill=(142,135,104))
+        atlas.paste(dial,(2048+320*(i%3),2048+320*(i//3)))
+
+instrument_faces()
+
+def gauge_uv(p):
+    col = round((.2-p[0])*10)
+    row = round(p[1]*10)
+    slot = col if row == 2 else 5
+    u = 2048+320*(slot%3)+160+(p[0]-(.2-.1*col))*4200
+    v = 2048+320*(slot//3)+160-(p[1]-.1*row)*4200
+    return (u/W,1-v/H)
+
 def uv_for(material, uv):
     x,y,w,h=placements.get(material,placements["__default"])
     u,v=uv
@@ -105,16 +140,67 @@ def unity(v):
     # Equivalent to Blender's glTF axis conversion followed by X reflection.
     return (-v.x,v.z,-v.y)
 
-groups={k:[] for k in ("Spitfire","Propeller","Gear_L","Gear_R","Glazing")}
+# RSM4. Pivot coordinates in Unity aircraft space. All offsets are absolute
+# relative to the airframe, even for the wheels that are parented to struts at load.
+spinner = unity(prop_offset)
+pivots = {
+    "Body": (0,0,0), "Spinner": spinner, "StrutL": (.70,-.60,.18),
+    "StrutR": (-.70,-.60,.18), "Glazing": (0,0,0),
+    "WheelL": (.827,-1.651,.394), "WheelR": (-.827,-1.651,.394),
+    "TailWheel": (0,-.650,-5.864), "Blades": spinner,
+    "Elevator": (0,.103,-5.725), "Rudder": (0,0,-5.98),
+    "FlapL": (.66,-.723,-1.11), "FlapR": (-.66,-.723,-1.11),
+}
+for i in range(5):
+    pivots["Needle"+str(i)] = (.2-.1*i,.2,-1.034)
+groups = {k: [] for k in pivots}
+
+def clip(poly, distance):
+    # Plane clipping interpolates split normals and paint UVs at the hinge.
+    result = []
+    for a,b in zip(poly[-1:]+poly[:-1],poly):
+        da,db = distance(a),distance(b)
+        if da*db < 0:
+            t = da/(da-db)
+            v = tuple(x+(y-x)*t for x,y in zip(a,b))
+            result.append(v[:3]+tuple(Vector(v[3:6]).normalized())+v[6:])
+        if db >= 0:
+            result.append(b)
+    return result
+
+def partition(key, obj, mat, poly):
+    if obj.name.startswith(("Tailplane and elevator","Fin and early rudder")):
+        part = "Elevator" if obj.name.startswith("Tailplane") else "Rudder"
+        hinge = pivots[part][2]
+        yield "Body", clip(poly, lambda v: v[2]-hinge)
+        yield part, clip(poly, lambda v: hinge-v[2])
+        return
+    yield key, poly
+    # Split flaps hinge down from the underside, leaving the upper wing intact.
+    if obj.name.startswith("A wing") and mat.startswith("lower"):
+        side = 1 if sum(v[0] for v in poly)>0 else -1
+        panel = clip(poly, lambda v: side*v[0]-.66)
+        panel = clip(panel, lambda v: 2.68-side*v[0])
+        panel = clip(panel, lambda v: -1.11-v[2])
+        # Small skin clearance. Back faces give the deployed flap an inner surface.
+        panel = [(v[0],v[1]-.006,*v[2:]) for v in panel]
+        flap = "FlapL" if side>0 else "FlapR"
+        yield flap, panel
+        yield flap, [(*v[:3], *(-x for x in v[3:6]), *uv_for("Grey green primer",(.5,.5))) for v in reversed(panel)]
+
 depsgraph=bpy.context.evaluated_depsgraph_get()
 for collection in bpy.data.collections:
     if collection.name.startswith("08"):continue
     for index,obj in enumerate(collection.objects):
         if obj.type not in {"MESH","CURVE","FONT"} or obj.hide_render:
             continue
-        key="Spitfire"
+        key="Body"
         if collection.name.startswith("02"):
-            key="Propeller"
+            key="Blades" if obj.name.startswith(("Hamilton profile","Maker mark")) else "Spinner"
+        elif collection.name.startswith("06") and not obj.name.startswith(("Castor","Yoke")):
+            key="TailWheel"
+        elif obj.name.startswith("Needle") and min(p[2] for p in obj.bound_box) > .15:
+            key="Needle"+str(round((min(p[0] for p in obj.bound_box)+.2)*10))
         elif collection.name.startswith("04") and any(m.name == "Acrylic" for m in obj.material_slots):
             assert all(m.name == "Acrylic" for m in obj.material_slots)
             key="Glazing"
@@ -122,11 +208,13 @@ for collection in bpy.data.collections:
             # The approved source's two gear sets start at Dunlop and Dunlop.001;
             # the fixed wheel-well parts stay visible when the gear is hidden.
             if obj.name.startswith(("Wheel well liner","Well surround","Well rib")):
-                key="Spitfire"
+                key="Body"
             else:
                 names=[o.name for o in collection.objects]
                 assert names[0]=="Dunlop" and "Dunlop.001" in names
-                key="Gear_L" if index<names.index("Dunlop.001") else "Gear_R"
+                side = "L" if index<names.index("Dunlop.001") else "R"
+                wheel = obj.name.startswith(("Dunlop","Wheel rim","Sidewall","Rim bead","Hub","Aperture","Stud"))
+                key=("Wheel" if wheel else "Strut")+side
         groups[key].append(obj)
 
 png=BytesIO()
@@ -136,14 +224,12 @@ mask_png = BytesIO()
 mask.save(mask_png, format="PNG")
 out=Path(sys.argv[sys.argv.index("--")+1])
 with out.open("wb") as compressed, gzip.GzipFile(fileobj=compressed,mode="wb",mtime=0,compresslevel=6) as f:
-    # RSM3 adds a second PNG and a fifth, independent glazing mesh to RSM2.
-    f.write(struct.pack("<4sI",b"RSM3",len(png.getvalue())))
+    f.write(struct.pack("<4sI",b"RSM4",len(png.getvalue())))
     f.write(png.getvalue())
     f.write(struct.pack("<I",len(mask_png.getvalue())))
     f.write(mask_png.getvalue())
+    parts = {k: ({},[],[]) for k in pivots}
     for name,objects in groups.items():
-        origin=prop_offset if name=="Propeller" else Vector((0,0,0))
-        dedup={};vertices=[];indices=[]
         for obj in objects:
             evaluated=obj.evaluated_get(depsgraph)
             mesh=evaluated.to_mesh(preserve_all_data_layers=True,depsgraph=depsgraph)
@@ -156,30 +242,38 @@ with out.open("wb") as compressed, gzip.GzipFile(fileobj=compressed,mode="wb",mt
                 for tri in mesh.loop_triangles:
                     material=mesh.materials[tri.material_index] if tri.material_index < len(mesh.materials) else None
                     matname=material.name if material else "__default"
-                    tri_idx=[]
+                    poly=[]
                     for li in tri.loops:
                         vert=mesh.vertices[mesh.loops[li].vertex_index]
-                        p=unity(transform @ vert.co-origin)
+                        p=unity(transform @ vert.co)
                         n=unity((normal_transform @ normals[li].vector).normalized())
                         uv=uv_for(matname, tuple(uv_data[li].uv) if uv_data else (.5,.5))
-                        data=tuple(p)+tuple(n)+tuple(uv)
-                        # Deduplicate matching position, split normals and material UV seams.
-                        packed=struct.pack("<8f",*data)
-                        idx=dedup.get(packed)
-                        if idx is None:
-                            idx=len(vertices); dedup[packed]=idx; vertices.append(packed)
-                        tri_idx.append(idx)
-                    # X reflection changes handedness; negative object transforms also do.
+                        if obj.name.split(".")[0] == "Face":
+                            uv = gauge_uv(p)
+                        poly.append((*p,*n,*uv))
                     if transform.to_3x3().determinant()>=0:
-                        indices.extend((tri_idx[0],tri_idx[2],tri_idx[1]))
-                    else:
-                        indices.extend(tri_idx)
+                        poly.reverse()
+                    for part, polygon in partition(name, obj, matname, poly):
+                        if len(polygon)<3: continue
+                        dedup,vertices,indices=parts[part]
+                        x,y,z=pivots[part]
+                        face=[]
+                        for v in polygon:
+                            packed=struct.pack("<8f",v[0]-x,v[1]-y,v[2]-z,*v[3:])
+                            if packed not in dedup:
+                                dedup[packed]=len(vertices)
+                                vertices.append(packed)
+                            face.append(dedup[packed])
+                        for j in range(2,len(face)):
+                            indices.extend((face[0],face[j-1],face[j]))
             finally:
                 evaluated.to_mesh_clear()
+    for name,(_,vertices,indices) in parts.items():
+        origin=pivots[name]
         assert vertices and indices and len(indices)%3==0
         assert max(indices)<len(vertices)
-        f.write(struct.pack("<3fII",*unity(origin),len(vertices),len(indices)))
+        f.write(struct.pack("<3fII",*origin,len(vertices),len(indices)))
         for v in vertices:f.write(v)
         f.write(struct.pack("<%dI"%len(indices),*indices))
-        print(name,"objects",len(objects),"vertices",len(vertices),"triangles",len(indices)//3,"offset",unity(origin))
+        print(name,"vertices",len(vertices),"triangles",len(indices)//3,"offset",origin)
 print("ATLAS",atlas.size,"PNG bytes",len(png.getvalue()),"packed bytes",out.stat().st_size)

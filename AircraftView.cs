@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
+using RunwaySkylines.Flight;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
@@ -14,9 +15,12 @@ namespace RunwaySkylines
         private const int Segments = 48;
         private readonly List<Object> _owned = new List<Object>();
         private readonly Vector3[] _strip = new Vector3[(Segments + 1) * 4];
-        private GameObject _body, _path, _propeller, _left, _right;
-        private MeshRenderer[] _previewRenderers;
-        private GameObject _highBody, _highPropeller, _highLeft, _highRight;
+        private GameObject _body, _path, _highBody;
+        private Transform _spinner, _blades, _left, _right, _wheelL, _wheelR, _tail;
+        private Transform _elevator, _rudder, _flapL, _flapR;
+        private readonly Transform[] _needles = new Transform[5];
+        private Material _blur;
+        private GameObject _disc;
         private Mesh _outline;
 
         private T Own<T>(T item) where T : Object
@@ -89,11 +93,10 @@ namespace RunwaySkylines
                     throw new InvalidDataException("Spitfire texture");
                 AircraftMaterials.Paint(paint, texture);
                 _body = ReadPart(reader, "Spitfire", paint);
-                _propeller = ReadPart(reader, "Propeller", paint, _body);
-                _left = ReadPart(reader, "Gear_L", paint, _body);
-                _right = ReadPart(reader, "Gear_R", paint, _body);
+                ReadPart(reader, "Propeller", paint, _body);
+                ReadPart(reader, "Gear_L", paint, _body);
+                ReadPart(reader, "Gear_R", paint, _body);
             }
-            _previewRenderers = _body.GetComponentsInChildren<MeshRenderer>();
             _body.SetActive(false);
             var yellow = CreateMaterial(false);
             yellow.SetColor(yellow.HasProperty("_UnlitColor") ? "_UnlitColor" :
@@ -145,29 +148,42 @@ namespace RunwaySkylines
                 using (var compressed = new GZipStream(stream, CompressionMode.Decompress))
                 using (var reader = new BinaryReader(compressed))
                 {
-                    if (reader.ReadUInt32() != 0x334D5352) throw new InvalidDataException("Player aircraft format");
+                    if (reader.ReadUInt32() != 0x344D5352) throw new InvalidDataException("Player aircraft format");
                     var texture = ReadTexture(reader, "PlayerSpitfireAtlas", false);
                     var mask = ReadTexture(reader, "PlayerSpitfireMask", true);
                     AircraftMaterials.Paint(paint, texture, mask);
                     _highBody = ReadPart(reader, "PlayerSpitfire", paint, null, true);
                     _highBody.SetActive(false);
-                    _highPropeller = ReadPart(reader, "PlayerPropeller", paint, _highBody, true);
-                    _highLeft = ReadPart(reader, "PlayerGear_L", paint, _highBody, true);
-                    _highRight = ReadPart(reader, "PlayerGear_R", paint, _highBody, true);
+                    Transform Part(string name) => ReadPart(reader, name, paint, _highBody, true).transform;
+                    _spinner = Part("Spinner");
+                    _left = Part("StrutL");
+                    _right = Part("StrutR");
                     var glassShader = Shader.Find("HDRP/Lit") ?? Shader.Find("HDRP/Unlit");
                     var glass = glassShader != null ? Own(new Material(glassShader)) : null;
                     if (glass != null) AircraftMaterials.Glass(glass);
                     var canopy = ReadPart(reader, "Canopy", glass, _highBody, true, false);
                     if (glass == null) canopy.SetActive(false);
+                    _wheelL = Part("WheelL");
+                    _wheelR = Part("WheelR");
+                    _wheelL.SetParent(_left, true);
+                    _wheelR.SetParent(_right, true);
+                    _tail = Part("TailWheel");
+                    _blades = Part("Blades");
+                    _elevator = Part("Elevator");
+                    _rudder = Part("Rudder");
+                    _flapL = Part("FlapL");
+                    _flapR = Part("FlapR");
+                    for (int i = 0; i < _needles.Length; ++i) _needles[i] = Part("Needle" + i);
                     int vertices = 0;
                     uint indices = 0;
-                    foreach (var part in new[] { _highBody, _highPropeller, _highLeft, _highRight, canopy })
+                    foreach (var filter in _highBody.GetComponentsInChildren<MeshFilter>(true))
                     {
-                        var mesh = part.GetComponent<MeshFilter>().sharedMesh;
+                        var mesh = filter.sharedMesh;
                         vertices += mesh.vertexCount;
                         indices += mesh.GetIndexCount(0);
                     }
-                    Mod.Log.Info($"Player aircraft RSM3: {vertices} vertices, {indices / 3} triangles (gear included), " +
+                    if (glassShader != null) CreateDisc(glassShader);
+                    Mod.Log.Info($"Player aircraft RSM4: {vertices} vertices, {indices / 3} triangles (gear included), " +
                         $"atlas {texture.width}x{texture.height}, mask {mask.width}x{mask.height}, " +
                         $"paint={paint.shader.name}, shadowPass={paint.FindPass("ShadowCaster") >= 0}, glass={glassShader?.name ?? "unavailable"}.");
                     // Check both the material and scene light without changing the city's lighting.
@@ -187,16 +203,14 @@ namespace RunwaySkylines
         public void Preview(Vector3 location, float heading, Func<float, float, float> height)
         {
             if (_highBody != null) _highBody.SetActive(false);
-            if (_previewRenderers[0].shadowCastingMode != ShadowCastingMode.On)
-            {
-                foreach (var renderer in _previewRenderers) renderer.shadowCastingMode = ShadowCastingMode.On;
-                _left.SetActive(true);
-                _right.SetActive(true);
-            }
             _body.SetActive(true);
             _path.SetActive(true);
             var rotation = Quaternion.Euler(0, heading, 0);
-            _body.transform.SetPositionAndRotation(location + Vector3.up * Flight.FlightModel.WheelHeight, rotation);
+            var tail = location - rotation * Vector3.forward * 5.65f;
+            float rise = height(tail.x, tail.z) - location.y;
+            float pitch = FlightMotion.GroundPitch(Mathf.Abs(rise) <= 1 ? rise : 0);
+            _body.transform.SetPositionAndRotation(location + Vector3.up * FlightMotion.GroundHeight(pitch),
+                rotation * Quaternion.Euler(-pitch * Mathf.Rad2Deg, 0, 0));
             // Two thin rails and closed ends. Subdivide the long sides to follow uneven terrain.
             for (int i = 0; i <= Segments; ++i)
             {
@@ -220,25 +234,97 @@ namespace RunwaySkylines
             _path.SetActive(false);
         }
 
-        public void Follow(Vector3 position, Quaternion rotation, bool visible, bool gearDown, float throttle)
+        // Integrate the blades over a revolution. A radial alpha profile preserves
+        // the clear centre and the narrow painted tip band even at low frame rates.
+        private void CreateDisc(Shader shader)
+        {
+            _blur = Own(new Material(shader));
+            AircraftMaterials.Glass(_blur);
+            if (_blur.HasProperty("_Smoothness")) _blur.SetFloat("_Smoothness", .12f);
+            if (_blur.HasProperty("_EnableBlendModePreserveSpecularLighting"))
+                _blur.SetFloat("_EnableBlendModePreserveSpecularLighting", 0);
+            var profile = Own(new Texture2D(128, 1, TextureFormat.RGBA32, false));
+            profile.wrapMode = TextureWrapMode.Clamp;
+            for (int i = 0; i < 128; i++)
+            {
+                float r = i / 127f;
+                Color color = r > .935f ? new Color(1,.73f,.2f) : new Color(.12f,.11f,.10f);
+                color.a = Mathf.Min(1, .17f / (.25f + r)) * Mathf.Clamp01((1-r)*35);
+                profile.SetPixel(i, 0, color);
+            }
+            profile.Apply(false, true);
+            _blur.SetTexture(_blur.HasProperty("_BaseColorMap") ? "_BaseColorMap" : "_UnlitColorMap", profile);
+            const int count = 96;
+            var points = new Vector3[2*(count+1)];
+            var uv = new Vector2[points.Length];
+            var indices = new int[count*6];
+            for (int i = 0; i <= count; ++i)
+            {
+                float a = 2 * Mathf.PI * i / count;
+                var axis = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0);
+                int k = i * 2;
+                points[k] = axis * .27f;
+                points[k+1] = axis * 1.45f;
+                uv[k] = new Vector2(0, .5f);
+                uv[k+1] = new Vector2(1, .5f);
+                if (i == count) break;
+                int j = 6*i;
+                indices[j] = k; indices[j+1] = k+1; indices[j+2] = k+2;
+                indices[j+3] = k+2; indices[j+4] = k+1; indices[j+5] = k+3;
+            }
+            var mesh = Own(new Mesh { name = "Propeller exposure" });
+            mesh.vertices = points;
+            mesh.uv = uv;
+            mesh.triangles = indices;
+            mesh.RecalculateNormals();
+            _disc = MakeObject("PropellerDisc", mesh, _blur, false);
+            _disc.transform.SetParent(_highBody.transform, false);
+            _disc.transform.localPosition = _spinner.localPosition;
+        }
+
+        private static void Fold(Transform leg, float side, float folded)
+        {
+            // Outboard retraction with a small aft sweep into the wheel well.
+            leg.localRotation = Quaternion.Euler(0, side * 22 * folded, side * 87 * folded);
+            leg.gameObject.SetActive(folded < .9999f);
+        }
+
+        public void Follow(Vector3 position, Quaternion rotation, FlightModel plane, Controls pilot)
         {
             _path.SetActive(false);
-            // Keep the lightweight silhouette in the shadow map in first person.
-            // No player geometry is drawn around the HUD camera.
-            if (!visible && _previewRenderers[0].shadowCastingMode != ShadowCastingMode.ShadowsOnly)
-                foreach (var renderer in _previewRenderers) renderer.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
-            if (visible) LoadHighDetail();
-            _body.SetActive(!visible);
-            if (_highBody != null) _highBody.SetActive(visible);
-            var body = visible ? _highBody : _body;
-            body.transform.SetPositionAndRotation(position, rotation);
-            var left = visible ? _highLeft : _left;
-            var right = visible ? _highRight : _right;
-            var propeller = visible ? _highPropeller : _propeller;
-            left.SetActive(gearDown);
-            right.SetActive(gearDown);
-            propeller.transform.Rotate(0, 0, (300 + 3000 * throttle) * Time.unscaledDeltaTime);
+            _body.SetActive(false);
+            LoadHighDetail();
+            _highBody.transform.SetPositionAndRotation(position, rotation);
+            _highBody.SetActive(true);
+            var m = plane.Motion;
+            float folded = Mathf.SmoothStep(1, 0, m.Gear);
+            Fold(_left, 1, folded);
+            Fold(_right, -1, folded);
+            _wheelL.localRotation = _wheelR.localRotation = Quaternion.Euler(m.Wheel, 0, 0);
+            _tail.localRotation = Quaternion.Euler(m.TailWheel, 0, 0);
+            _elevator.localRotation = Quaternion.Euler(m.Elevator, 0, 0);
+            _rudder.localRotation = Quaternion.Euler(0, m.Rudder, 0);
+            float flap = Mathf.SmoothStep(0, -85, m.Flap);
+            _flapL.localRotation = Quaternion.AngleAxis(flap, new Vector3(1, .123f, 0));
+            _flapR.localRotation = Quaternion.AngleAxis(flap, new Vector3(1, -.123f, 0));
+            _spinner.localRotation = _blades.localRotation = Quaternion.Euler(0, 0, m.Propeller);
+            if (_disc != null)
+            {
+                _blades.gameObject.SetActive(m.Blur < .62f);
+                _disc.SetActive(m.Blur > .01f);
+                _blur.SetColor(_blur.HasProperty("_BaseColor") ? "_BaseColor" : "_UnlitColor",
+                    new Color(1,1,1,m.Blur));
+            }
+            // Top row from pilot left to right: km/h, altitude, power, climb, bank.
+            Needle(4, plane.Speed * 3.6f / 700);
+            Needle(3, (plane.Position.Y / 1000) % 1);
+            Needle(2, pilot.Throttle / 1.1f);
+            Needle(1, .5f + plane.Velocity.Y / 100);
+            Needle(0, .5f + plane.Bank / (2*Mathf.PI));
         }
+
+        private void Needle(int index, float fraction) =>
+            _needles[index].localRotation = Quaternion.Euler(0, 0, 90 - 280*Mathf.Clamp01(fraction));
 
         public void Dispose()
         {

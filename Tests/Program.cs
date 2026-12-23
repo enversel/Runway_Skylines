@@ -339,7 +339,7 @@ internal static class Program
         using var stream = typeof(Program).Assembly.GetManifestResourceStream("RunwaySkylines.SpitfireHigh");
         using var data = new GZipStream(stream, CompressionMode.Decompress);
         using var reader = new BinaryReader(data);
-        Check(reader.ReadUInt32() == 0x334D5352, "player aircraft RSM3");
+        Check(reader.ReadUInt32() == 0x344D5352, "player aircraft RSM4");
         void CheckPng(int width, int height, byte colorType)
         {
             byte[] png = reader.ReadBytes(reader.ReadInt32());
@@ -351,10 +351,11 @@ internal static class Program
         CheckPng(4096, 3072, 2);
         CheckPng(2048, 1536, 6);
         int triangles = 0;
-        int[] expected = { 122468, 9924, 17660, 17660, 1927 };
+        int[] expected = { 109888, 5004, 2984, 2984, 1927, 14676, 14676, 6836, 4920,
+            3444, 3800, 618, 622, 16, 16, 16, 16, 16 };
         for (int part = 0; part < expected.Length; part++)
         {
-            reader.ReadBytes(12);
+            var pivot = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
             int vertices = reader.ReadInt32(), indices = reader.ReadInt32();
             triangles += indices / 3;
             bool valid = vertices > 0 && indices == expected[part] * 3;
@@ -363,7 +364,11 @@ internal static class Program
                 var point = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
                 reader.ReadBytes(12);
                 var uv = new Vector2(reader.ReadSingle(), reader.ReadSingle());
-                if (part == 2 || part == 3)
+                if (part == 5 || part == 6) valid &= Abs(point.Y) <= .318f && Abs(point.Z) <= .318f;
+                if (part == 7) valid &= Abs(point.Y) <= .143f && Abs(point.Z) <= .143f;
+                if (part >= 9 && part <= 12) valid &= point.Z <= .0001f;
+                point += pivot;
+                if (part == 2 || part == 3 || part == 5 || part == 6)
                     valid &= Abs(point.X) > .4f && Abs(point.X) < 1f && Abs(point.Z) < 1f && point.Y < -.3f;
                 // Acrylic occupies a single plain material swatch, separate from the frame.
                 bool acrylic = uv == new Vector2(.765625f, .3125f);
@@ -373,7 +378,7 @@ internal static class Program
             for (int j = 0; j < indices; j++) valid &= reader.ReadUInt32() < vertices;
             Check(valid, $"player mesh {part} indices, gear placement and glazing separation");
         }
-        Check(triangles == 169639 && data.ReadByte() == -1, "complete player geometry with gear and canopy");
+        Check(triangles == 172459 && data.ReadByte() == -1, "complete player geometry with gear and canopy");
     }
 
     private static void ArcadeTurnBoost()
@@ -525,8 +530,52 @@ internal static class Program
             "sloping deck interpolates its actual height");
     }
 
+    private static void MotionChecks()
+    {
+        var exit = new ExitGesture();
+        Check(!exit.Press(0) && !exit.Press(1.01) && exit.Press(1.99) && !exit.Press(2.1),
+            "single Escape and expired pairs ignored, second press exits once");
+        var plane = new FlightModel(Vector3.Zero, 0, 90, 800);
+        var pilot = new Controls();
+        var m = plane.Motion;
+        void Advance(int ticks, PilotInput input)
+        {
+            pilot.Sample(input);
+            for (int i=0; i<ticks; i++) { pilot.Tick(input.Power); plane.Step(pilot, Flat); }
+        }
+        Advance(60, new PilotInput { ToggleGear=true, ToggleFlaps=true, Pitch=1, Yaw=-1 });
+        Check(Abs(m.Gear-.875f)<.001f && Abs(m.Flap-1f/3)<.001f, "timed gear and pneumatic flaps");
+        Check(m.Elevator > 20 && m.Rudder < -20, "pilot input drives both hinged surfaces");
+        Advance(15, new PilotInput { ToggleGear=true, ToggleFlaps=true });
+        Check(m.Gear > .875f && m.Gear < 1 && m.Flap < .333f && m.Flap > .2f, "in-flight reversal preserves travel");
+        Advance(60, new PilotInput { Look=true });
+        Check(m.Gear == 1 && m.Flap == 0, "actuators complete while looking around");
+        Advance(490, new PilotInput { Power=1, ToggleGear=true, ToggleFlaps=true });
+        Check(m.Gear == 0 && m.Flap == 1 && m.Blur > .99f, "fully retracted gear, flaps down and fast propeller");
+        var approach = new FlightModel(Vector3.Zero, 0, 42, .25f);
+        var gear = new Controls();
+        gear.Sample(new PilotInput { ToggleGear = true });
+        for (int i=0; i<10; i++) approach.Step(gear, Flat);
+        gear.Sample(new PilotInput { ToggleGear = true });
+        Check(!approach.Motion.GearLocked && gear.GearDown, "gear lever down does not imply locked wheels");
+        for (int i=0; i<180; i++) approach.Step(gear, Flat);
+        Check(approach.Grounded && !approach.Crashed && approach.Motion.GearLocked, "gear locks before touchdown");
+        var taxi = new FlightModel(Vector3.Zero, 0, 8);
+        taxi.Step(new Controls(), Flat);
+        Check(taxi.Motion.Wheel > 0 && taxi.Motion.TailWheel > taxi.Motion.Wheel, "tyre rotation tracks axle radius");
+        Check(FlightAudioMix.Wind(0, false) == 0 && FlightAudioMix.Wind(90, true) == 0 &&
+            FlightAudioMix.Wind(130, false) > FlightAudioMix.Wind(45, false), "cockpit wind follows airspeed");
+        foreach (float rise in new[] { -.2f, 0f, .2f })
+        {
+            float angle = FlightMotion.GroundPitch(rise);
+            float tail = FlightMotion.GroundHeight(angle) - .650f*Cos(angle) - 5.864f*Sin(angle) - .142f;
+            Check(Abs(tail-rise) < .002f, $"three point ground contact, tail rise {rise}");
+        }
+    }
+
     public static void Main()
     {
+        MotionChecks();
         CheckAircraft();
         CheckPlayerAircraft();
         Placement();

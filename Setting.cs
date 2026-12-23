@@ -217,6 +217,6 @@ namespace RunwaySkylines
             Pair(FlightKey.YawLeft, FlightKey.YawRight) + " 요 · " +
             Pair(FlightKey.RollLeft, FlightKey.RollRight) + " 롤 · " +
             KeyLabel(FlightKey.Flaps) + " 플랩 · " + KeyLabel(FlightKey.Gear) + " 기어 · " +
-            KeyLabel(FlightKey.View) + " 시점 · 좌클릭 발사 · 우클릭 둘러보기 · Esc 종료";
+            KeyLabel(FlightKey.View) + " 시점 · 좌클릭 발사 · 우클릭 둘러보기 · Esc 두 번 종료";
     }
 }

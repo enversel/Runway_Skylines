@@ -51,11 +51,11 @@ namespace RunwaySkylines.Flight
             float clearance = Math.Max(0, plane.Position.Y - ground - FlightModel.WheelHeight);
             float horizontal = (float)Math.Sqrt(plane.Velocity.X * plane.Velocity.X + plane.Velocity.Z * plane.Velocity.Z);
             // Existing in-game lift limit, not real-world aircraft data.
-            float liftDemand = (controls.Flaps ? .62f : .24f) + 5.1f * plane.Alpha;
-            float liftLimit = controls.Flaps ? 1.92f : 1.48f;
+            float liftDemand = (.24f + .38f * plane.Motion.Flap) + 5.1f * plane.Alpha;
+            float liftLimit = 1.48f + .44f * plane.Motion.Flap;
             bool nearStall = liftDemand >= liftLimit * .95f || liftDemand <= -1.14f;
             bool terrainRisk = !plane.Grounded && RisingTerrainRisk(plane.Position, plane.Velocity, terrainGround, terrain);
-            return Evaluate(clearance, horizontal, plane.Velocity.Y, plane.Bank * Degrees, controls.GearDown,
+            return Evaluate(clearance, horizontal, plane.Velocity.Y, plane.Bank * Degrees, plane.Motion.GearLocked,
                 plane.Grounded || plane.Crashed, nearStall, terrainRisk, dt);
         }
 

@@ -12,6 +12,7 @@ namespace RunwaySkylines.Flight
         public const float StepSeconds = 1f / 120f;
         private const float Rad = (float)PI / 180f;
         public const float WheelHeight = 1.95f;
+        public FlightMotion Motion { get; } = new FlightMotion();
         private Vector3 _rates;
         private float _groundPitch, _heading;
 
@@ -47,13 +48,14 @@ namespace RunwaySkylines.Flight
                               : .36392f * (float)Exp(-(h - 11000) / 6341.6f);
         }
 
-        private static float PeakLift(bool flaps) => flaps ? 1.92f : 1.48f;
-        private static float BaseLift(bool flaps) => flaps ? .62f : .24f;
+        private static float PeakLift(float flaps) => 1.48f + .44f * flaps;
+        private static float BaseLift(float flaps) => .24f + .38f * flaps;
 
-        public static float StallSpeed(float altitude, bool flaps)
+        public static float StallSpeed(float altitude, bool flaps) => StallSpeed(altitude, flaps ? 1f : 0f);
+        public static float StallSpeed(float altitude, float flaps)
             => (float)Sqrt(2 * Mass * Gravity / (Density(altitude) * WingArea * PeakLift(flaps)));
 
-        private static float LiftCoefficient(float alpha, bool flaps)
+        private static float LiftCoefficient(float alpha, float flaps)
         {
             float peak = PeakLift(flaps);
             float linear = BaseLift(flaps) + 5.1f * alpha;
@@ -74,6 +76,7 @@ namespace RunwaySkylines.Flight
                 float steering = yaw != 0 ? yaw : Limit(aim.Turn * 5, -1, 1);
                 if (aim.Active && pitch == 0)
                     pitch = Limit((_groundPitch + aim.Climb) / (16 * Rad), 0, 1);
+                Motion.Tick(pilot, this, pitch, steering);
                 _heading += steering * Min(Speed * .045f, .47f) * dt;
                 float requested = Limit(16 * pitch * Min(1, pressure / 850f), 0, 13.8f) * Rad;
                 _groundPitch += (requested - _groundPitch) * (1 - (float)Exp(-5 * dt));
@@ -86,7 +89,7 @@ namespace RunwaySkylines.Flight
             // reaches the target, and reserve enough lift for recovery near stall.
             float bank = Bank;
             float weight = Mass * Gravity;
-            float available = pressure * WingArea * PeakLift(pilot.Flaps) / weight;
+            float available = pressure * WingArea * PeakLift(Motion.Flap) / weight;
             float bankLimit = Min(72 * Rad, (float)Acos(1 / Max(1.02f, available * .87f)));
             float turnRate = aim.Turn * 1.25f;
             // Keep small mouse corrections shallow even at high in-game speeds.
@@ -103,7 +106,7 @@ namespace RunwaySkylines.Flight
             float alpha = (float)Atan2(-Vector3.Dot(Velocity, Up), Vector3.Dot(Velocity, Forward));
             float slip = (float)Atan2(Vector3.Dot(Velocity, Right), Max(1, Vector3.Dot(Velocity, Forward)));
             float load = 1 / upright;
-            float trim = (Mass * Gravity * load / Max(1, pressure * WingArea) - BaseLift(pilot.Flaps)) / 5.1f;
+            float trim = (Mass * Gravity * load / Max(1, pressure * WingArea) - BaseLift(Motion.Flap)) / 5.1f;
             // The instructor trims for level flight, with a nose drop below flying speed.
             trim = Limit(trim, -.06f, .19f);
             // Reduce elevator sensitivity at high dynamic pressure (roughly 5 g of additional lift).
@@ -111,6 +114,7 @@ namespace RunwaySkylines.Flight
             float target = Limit(trim + pitch * pitchRange, -.22f, .241f);
             float pitchRate = Limit((target - alpha) * 3.3f, -1.2f, 1.2f);
             float yawRate = Limit(slip * 4 + yaw * .57f, -1, 1);
+            Motion.Tick(pilot, this, pitch + pitchRate * .3f, yaw + yawRate * .7f);
             var rates = new Vector3(-pitchRate * (.25f + .75f * authority),
                 yawRate * authority, -roll * authority * 2.15f);
             _rates = Vector3.Lerp(_rates, rates, 1 - (float)Exp(-7 * dt));
@@ -141,6 +145,7 @@ namespace RunwaySkylines.Flight
         {
             if (Crashed) return;
             const float dt = StepSeconds;
+            Motion.Actuate(pilot);
             float speed = Speed;
             float q = .5f * Density(Position.Y) * speed * speed;
             Steer(pilot, q, dt);
@@ -149,12 +154,12 @@ namespace RunwaySkylines.Flight
             float longitudinal = Vector3.Dot(airflow, forward);
             float side = Vector3.Dot(airflow, right);
             Alpha = (float)Atan2(-Vector3.Dot(airflow, Up), longitudinal);
-            float cl = LiftCoefficient(Alpha, pilot.Flaps);
-            float demand = BaseLift(pilot.Flaps) + 5.1f * Alpha;
-            Stalled = !Grounded && (speed < StallSpeed(Position.Y, pilot.Flaps) ||
-                demand < -1.2f || demand > PeakLift(pilot.Flaps));
-            float cd = .024f + .055f * cl * cl + (pilot.Flaps ? .085f : 0)
-                + (pilot.GearDown ? .024f : 0) + .65f * (1 - longitudinal * longitudinal);
+            float cl = LiftCoefficient(Alpha, Motion.Flap);
+            float demand = BaseLift(Motion.Flap) + 5.1f * Alpha;
+            Stalled = !Grounded && (speed < StallSpeed(Position.Y, Motion.Flap) ||
+                demand < -1.2f || demand > PeakLift(Motion.Flap));
+            float cd = .024f + .055f * cl * cl + Motion.Flap * .085f
+                + Motion.Gear * .024f + .65f * (1 - longitudinal * longitudinal);
             Lift = q * WingArea * cl;
             Drag = q * WingArea * cd;
             float thrust = pilot.Throttle * Min(8050, 640000 / Max(1, speed));
@@ -166,11 +171,11 @@ namespace RunwaySkylines.Flight
             {
                 // Wheels constrain side slip. Release only when upward forces exceed weight.
                 var track = new Vector3((float)Sin(_heading), 0, (float)Cos(_heading));
-                float friction = (pilot.GearDown ? .023f : .6f) + (pilot.Brake ? .38f : 0);
+                float friction = (Motion.GearLocked ? .023f : .6f) + (pilot.Brake ? .38f : 0);
                 float resistance = friction * Max(0, -force.Y);
                 float acceleration = (Vector3.Dot(force, track) - resistance) / Mass;
                 Velocity = track * Max(0, speed + dt * acceleration);
-                if (force.Y > 0 && speed >= StallSpeed(Position.Y, pilot.Flaps) && pilot.GearDown)
+                if (force.Y > 0 && speed >= StallSpeed(Position.Y, Motion.Flap) && Motion.GearLocked)
                 {
                     Grounded = false;
                     Velocity += Vector3.UnitY * (force.Y / Mass * dt);
@@ -201,7 +206,7 @@ namespace RunwaySkylines.Flight
             {
                 if (!Grounded)
                 {
-                    Crashed = !pilot.GearDown || Velocity.Y < -5 || Abs(Bank) > 15 * Rad
+                    Crashed = !Motion.GearLocked || Velocity.Y < -5 || Abs(Bank) > 15 * Rad
                         || forward.Y < -.12f || forward.Y > .35f || floor - next.Y > .5f;
                     _heading = (float)Atan2(forward.X, forward.Z);
                     _groundPitch = (float)Asin(Limit(forward.Y, 0, .24f));

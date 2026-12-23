@@ -113,6 +113,13 @@ namespace RunwaySkylines
             Dispose();
         }
 
+        public void Suspend(bool value)
+        {
+            if (_source == null) return;
+            if (value) _source.Pause();
+            else _source.UnPause();
+        }
+
         public void Dispose()
         {
             if (_disposed) return;

@@ -56,11 +56,31 @@ test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async (
   values.TakeoffHint = "I/J/K custom takeoff";
   assert.ok(find(Menu(), n => n.type === "p" && n.props.children === values.TakeoffHint));
   assert.equal(find(Menu(), n => n.props.onMouseDown), undefined);
+  const controls = (role, label) => find(Menu(), n => n.props.role === role &&
+    React.Children.toArray(n.props.children).some(x => typeof x === "string" && x.trim() === label));
+  assert.equal(controls("checkbox", "CS2 기본 UI").props["aria-checked"], true);
+  controls("checkbox", "CS2 기본 UI").props.onClick();
+  controls("checkbox", "조작법 표시").props.onClick();
+  controls("radio", "ft").props.onClick();
+  Object.assign(values, { CityUI: false, Hints: false, Feet: true });
+  assert.equal(controls("radio", "ft").props["aria-checked"], true);
+  assert.equal(controls("radio", "m").props["aria-checked"], false);
+  controls("radio", "m").props.onClick();
   button(Menu(), "다시 배치").props.onClick();
   button(Menu(), "이륙 / Take off").props.onClick();
   Object.assign(values, { MenuOpen: false, Stage: 3, AimX: 1, AimY: -1, Tracers: "250,700 750,700" });
   assert.ok(find(Menu(), n => n.props.style?.left === "72%" && n.props.style.top === "80%"));
   assert.ok(find(Menu(), n => n.props.style?.left === "25%" && n.props.style.top === "70%"));
+  assert.equal(find(Menu(), n => n.props.children === values.FlightHint), undefined);
+  const layers = new Set();
+  const bind = Menu().ref;
+  bind({parentElement: {classList: {add: name => layers.add(name), remove: name => layers.delete(name)}}});
+  assert.equal(layers.size, 1);
+  bind(null);
+  assert.equal(layers.size, 0);
+  Object.assign(values, { Hints: true, CityUI: true, Bank: 32, ExitPending: true });
+  assert.ok(find(Menu(), n => n.props.style?.transform?.includes("rotate(-32deg)")));
+  assert.ok(find(Menu(), n => n.props.children === "종료하려면 Esc를 한 번 더 누르세요"));
   values.FlightHint = "I/K power · J/L yaw";
   assert.ok(find(Menu(), n => n.props.children === values.FlightHint));
   const telemetry = (label) => find(Menu(), n => n.props["data-telemetry"] === label);
@@ -76,6 +96,9 @@ test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async (
   assert.equal(telemetry("VIEW").props.children, "3RD PERSON");
   assert.equal(telemetry("MODE").props.children, "FLIGHT");
   const original = values.Instruments;
+  values.Instruments = original.replace("642 m", "2106 ft").replace("기어 전개", "기어 작동");
+  assert.equal(telemetry("AGL").props.children, "2106 ft");
+  assert.equal(telemetry("GEAR").props.children, "MOVING");
   for (const [rawMode, hudMode] of [["지상", "GROUND"], ["실속", "STALL"], ["둘러보기", "LOOK"], ["비행", "FLIGHT"]]) {
     values.Instruments = original.replace("3인칭", "1인칭").replace("비행", rawMode)
       .replace("플랩 접힘", "플랩 전개").replace("기어 전개", "기어 접힘");
@@ -103,7 +126,7 @@ test("compiled UI goes from preview to confirmed takeoff, HUD and exit", async (
   values.MenuOpen = true;
   button(Menu(), "×").props.onClick();
   button(Menu(), "도시로 돌아가기 / Back to city").props.onClick();
-  assert.deepEqual(actions, ["ToggleMenu","Place","Reposition","StartFlight","CloseMenu","CloseMenu"]);
+  assert.deepEqual(actions, ["ToggleMenu","Place","ToggleCityUI","ToggleHints","UseFeet","UseMeters","Reposition","StartFlight","CloseMenu","CloseMenu"]);
 
   const cs = fs.readFileSync(new URL("../../RunwayUISystem.cs", import.meta.url), "utf8");
   assert.match(cs, /Group = "RunwaySkylines"/);

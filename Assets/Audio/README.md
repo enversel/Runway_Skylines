@@ -51,3 +51,13 @@ retained outside the repo. Both terrain wording variants are retained;
 These are fictional game cues, not real aircraft alert equipment. No existing
 engine/roll/touchdown audio was changed. The narration/alert gain is independent
 of the flight-effects slider.
+
+## RSM4 cockpit and actuator effects
+
+These three original effects were generated with OpenAI Sound for this mod.
+They are separate from the CC0 field recordings and the voice callouts above.
+All are 48 kHz stereo Ogg Vorbis. The existing flight volume slider controls them.
+
+- `spitfire_gear_actuator.ogg` plays for 4 seconds with a hydraulic whir and locking clunk.
+- `spitfire_flaps_actuator.ogg` plays a 1.5 second pneumatic movement.
+- `spitfire_wind_loop.ogg` loops 6.5 seconds of canopy airflow with a 0.5 second equal-power crossfade. The gain follows airspeed in the cockpit.
