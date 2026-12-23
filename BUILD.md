@@ -57,7 +57,7 @@ DLL과 `RunwaySkylines.mjs`, `RunwaySkylines.css`가 동일한 모드 폴더에 
 
 - 설정 → Mods → Runway Skylines에서 비행 조작 11개와 비행 사운드 볼륨이 표시되는지 확인합니다.
 - 기본 W/S, T/G, Q/E, A/D, F, L, P가 기존과 같은지 확인한 후 비행 출력 증가·시점 전환·배치 회전 키를 각각 임시 변경합니다. 화면 안내와 실제 조작이 일치하는지, 도시 일반 관리에서는 모드 키가 도시 기능을 가로채지 않는지 확인합니다.
-- 사운드 볼륨 0%에서 비행 소리가 모두 꺼지고, 50% 및 100%에서 복원되는지 확인합니다. 재시작 후 키/볼륨이 유지되는지, 비행 조작 초기화 버튼이 기존 키를 복원하는지 확인합니다.
+- 비행 사운드 볼륨 0%에서 엔진 및 활주 효과음이 꺼지고, 50% 및 100%에서 복원되는지 확인합니다. 재시작 후 키/볼륨이 유지되는지, 비행 조작 초기화 버튼이 기존 키를 복원하는지 확인합니다.
 - 3인칭에서 가까운 줌(최소 8m, 기본 21m, 최대 72m) 및 HUD 상태값(FLAPS/GEAR UP·DOWN, BANK deg, VIEW, MODE)의 글자 깨짐 여부를 확인합니다. 로그에 `Player aircraft RSM3: 107296 vertices, 169639 triangles (gear included), atlas 4096x3072, mask 2048x1536, paint=HDRP/Lit, shadowPass=True, glass=HDRP/Lit.`가 찍히는지 확인합니다.
 
 ### 조종과 기체 외관
@@ -82,3 +82,11 @@ Get-Content -LiteralPath $log -Tail 100
 ```
 
 로그의 예상 항목: `Runway Skylines loaded. M1 flight prototype.`, `Runway Skylines UI bindings registered.`, `Runway Skylines menu opened.`, `Runway Skylines menu closed.`.
+
+### 고도 콜아웃 및 경고 나레이션
+
+- 설정 → Mods → Runway Skylines → 사운드에 나레이션 및 경고음 볼륨(0–100%)이 추가됩니다. 기존 비행 사운드 볼륨은 독립적입니다. 두 슬라이더를 각각 0%, 50%, 100%로 바꿔 확인하세요.
+- 이륙 직후·상승·기어를 접은 저공비행·큰 뱅크에서는 콜아웃이 나지 않아야 합니다. 공중에서 충분히 상승한 뒤 기어를 펼치고 평지로 완만하게 접근하면 지면 기준 50/40/30/20/10ft에서 해당 남성 음성이 한 번씩 나옵니다. 실제 게임 경과에 맞춰 음성이 재생되며 프레임 사이 여러 고도를 지나면 가장 최근 값만 사용합니다.
+- 게임 내 급한 하강이 지속되면 Sink rate, 이후 경고가 지속되면 Pull up, 지형이 예상 이동 공간을 침범하면 Terrain, terrain 후 Pull up, 게임 비행 모델의 받음각이 실속 한계 가까이에 유지되면 Stall이 나옵니다. 정상 착륙과 일반 선회에서는 경고가 불필요하게 나오지 않아야 합니다.
+- TerrainSystem 지면 높이 기반으로 언덕과 산은 확인하지만 개별 건물·교량·가로등의 충돌체는 현재 탐지하지 않습니다. 이는 게임 연출이며 실제 항공기의 GPWS/실속 경고 기준을 구현한 것이 아닙니다.
+- 경고가 유지되는 동안 숫자 콜아웃은 우선순위에서 밀리고, 상황 해소·접지·Esc 시 경고가 남지 않아야 합니다. 로그에서 `Runway Skylines altitude callouts and warning audio ready.` 및 `Runway Skylines callout:`을 확인하세요.

@@ -36,7 +36,9 @@ namespace RunwaySkylines
                 [_setting.GetOptionGroupLocaleID(Setting.GroupAudio)] = L("Sound", "사운드"),
                 [_setting.GetBindingMapLocaleID()] = "Runway Skylines",
                 [_setting.GetOptionLabelLocaleID(nameof(Setting.SoundVolumePercent))] = L("Flight sound volume (%)", "비행 사운드 볼륨 (%)"),
-                [_setting.GetOptionDescLocaleID(nameof(Setting.SoundVolumePercent))] = L("0 mutes flight sounds; 100 keeps the original balance.", "0은 비행 소리를 끄고, 100은 기존 볼륨을 유지합니다."),
+                [_setting.GetOptionDescLocaleID(nameof(Setting.SoundVolumePercent))] = L("0 mutes engine and flight effects; 100 keeps the original balance.", "0은 엔진 및 비행 효과음을 끄고, 100은 기존 볼륨을 유지합니다."),
+                [_setting.GetOptionLabelLocaleID(nameof(Setting.NarrationVolumePercent))] = L("Narration and warning volume (%)", "나레이션 및 경고음 볼륨 (%)"),
+                [_setting.GetOptionDescLocaleID(nameof(Setting.NarrationVolumePercent))] = L("Adjust altitude callouts and spoken warnings separately from flight effects.", "고도 콜아웃과 음성 경고의 음량을 비행 효과음과 별도로 조절합니다."),
                 [_setting.GetOptionLabelLocaleID(nameof(Setting.ResetControls))] = L("Reset flight controls", "비행 조작 초기화"),
                 [_setting.GetOptionDescLocaleID(nameof(Setting.ResetControls))] = L("Restore the original keyboard controls.", "기본 비행 키 할당을 복원합니다."),
             };

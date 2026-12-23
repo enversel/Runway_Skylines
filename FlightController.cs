@@ -32,6 +32,8 @@ namespace RunwaySkylines
         private readonly bool _hideCursor;
         private readonly AircraftView _aircraft = new AircraftView();
         private readonly FlightAudio _audio = new FlightAudio();
+        private readonly FlightCallouts _callouts = new FlightCallouts();
+        private readonly FlightCalloutAudio _calloutAudio = new FlightCalloutAudio();
         private int _frame = -1;
         private double _nextLeftRepeat, _nextRightRepeat;
         private float _thirdPersonDistance = 21f;
@@ -83,6 +85,7 @@ namespace RunwaySkylines
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
             _audio.Begin();
+            _calloutAudio.Begin();
             UpdateView();
         }
 
@@ -176,6 +179,8 @@ namespace RunwaySkylines
             if (Session.Plane.Crashed) return false;
             _audio.Tick(Session.Pilot.Throttle, Session.Plane.Speed, Session.Plane.Grounded,
                 Session.Pilot.GearDown, Session.Plane.Crashed, Time.unscaledDeltaTime);
+            var cue = _callouts.Update(Session.Plane, Session.Pilot, _height, Time.unscaledDeltaTime);
+            _calloutAudio.Tick(cue, _callouts.WarningActive, Session.Plane.Grounded, Time.unscaledDeltaTime);
             if (Session.Pilot.ThirdPerson && PlacementRotation.WheelDelta(wheel) != 0)
                 _thirdPersonDistance = Mathf.Clamp(_thirdPersonDistance * ZoomFactor(wheel, 1.12f), 8f, 72f);
             UpdateView();
@@ -285,7 +290,11 @@ namespace RunwaySkylines
                     finally
                     {
                         try { _audio.Dispose(); }
-                        finally { _aircraft.Dispose(); }
+                        finally
+                        {
+                            try { _calloutAudio.Dispose(); }
+                            finally { _aircraft.Dispose(); }
+                        }
                     }
                 }
             }

@@ -36,3 +36,18 @@ Changes: audio extraction, edits, gain, EQ, stereo width, crossfades, some creat
 `quality_check.json` records decoded OGG sample counts, RMS, peak and boundary discontinuities. WAV and decoded OGG durations match exactly. All loop boundary jumps <0.008 of full scale; no decoded clipping. Auditory subjective in-game review remains necessary; numerical continuity does not guarantee that every texture transition is inaudible.
 
 Do not replace the original set until the new audio is approved.
+
+## Game altitude / warning narration (2026-12-23)
+
+Approved synthetic English game cues: male altitude callouts (FFmpeg libflite RMS),
+female warnings (libflite SLT), with original electronic warning tones mixed into
+the warnings. No aircraft recordings or other game's warning assets were copied.
+Flite is from Carnegie Mellon University / the CMU voice projects
+(https://github.com/festvox/flite); the engine and its models are not distributed
+in this mod. OGG 48 kHz mono Vorbis q6; separate lossless voice/tone masters
+retained outside the repo. Both terrain wording variants are retained;
+`callout_terrain_terrain.ogg` is used in the game.
+
+These are fictional game cues, not real aircraft alert equipment. No existing
+engine/roll/touchdown audio was changed. The narration/alert gain is independent
+of the flight-effects slider.

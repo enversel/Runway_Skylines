@@ -376,6 +376,78 @@ internal static class Program
         Check(triangles == 169639 && data.ReadByte() == -1, "complete player geometry with gear and canopy");
     }
 
+    private static void CalloutTests()
+    {
+        // Test presentation decisions with abstract fictional game telemetry, not real flight data.
+        FlightCue Tick(FlightCallouts c, float feet, float down = 2.5f, bool gear = true,
+            bool ground = false, bool stall = false, bool terrain = false, float bank = 0)
+            => c.Evaluate(feet * .3048f, 45, -down, bank, gear, ground, stall, terrain, .05f);
+        void Warm(FlightCallouts c, float feet, float down = 2.5f, bool gear = true, float bank = 0)
+        { for (int i = 0; i < 10; i++) Tick(c, feet, down, gear, bank: bank); }
+        var c = new FlightCallouts();
+        Warm(c, 65);
+        var expected = new[] { FlightCue.Alt50, FlightCue.Alt40, FlightCue.Alt30, FlightCue.Alt20, FlightCue.Alt10 };
+        for (int i = 0; i < expected.Length; i++)
+        {
+            float n = 50 - i * 10;
+            Check(Tick(c, n - .1f) == expected[i] && Tick(c, n - .2f) == FlightCue.None,
+                $"gear-down stable descent crosses {n} feet once");
+        }
+        Check(Tick(c, 15, down: -1) == FlightCue.None && Tick(c, 9) == FlightCue.None,
+            "no repeated altitude cue from threshold oscillation");
+        Tick(c, 0, ground: true);
+        Warm(c, 30);
+        Check(Tick(c, 20) == FlightCue.None, "low initial liftoff is not an armed landing");
+        Warm(c, 65, gear: false);
+        Check(Tick(c, 49, gear: false) == FlightCue.None, "gear-up flyby has no callout");
+        Warm(c, 65, down: -2);
+        Check(Tick(c, 49, down: -2) == FlightCue.None, "climb has no callout");
+        Warm(c, 65, bank: 30);
+        Check(Tick(c, 49, bank: 30) == FlightCue.None, "steep bank is not a stable approach");
+        Warm(c, 65);
+        Check(Tick(c, 48, down: 4.4f) == FlightCue.None, "sudden descent angle change resets approach stability");
+        Warm(c, 65);
+        Check(Tick(c, 28) == FlightCue.Alt30 && Tick(c, 27) == FlightCue.None,
+            "multiple crossed thresholds play the latest only");
+        Warm(c, 65);
+        Check(Tick(c, 49) == FlightCue.Alt50, "go-around above arm height re-enables callouts");
+
+        c = new FlightCallouts();
+        Warm(c, 100);
+        Check(Tick(c, 50, down: 12) == FlightCue.None, "momentary hazard does not chatter");
+        FlightCue warning = FlightCue.None;
+        for (int i = 0; i < 8; i++) { var k = Tick(c, 45, down: 12); if (k != FlightCue.None) warning = k; }
+        Check(warning == FlightCue.SinkRate && c.WarningActive, "sustained steep game descent announces sink rate first");
+        bool pull = false;
+        for (int i = 0; i < 36; i++) pull |= Tick(c, 45, down: 12) == FlightCue.PullUp;
+        Check(pull, "persistent sink rate escalates to pull up");
+        Tick(c, 45, down: 2);
+        Check(!c.WarningActive, "warning clears when game descent recovers");
+
+        c = new FlightCallouts();
+        for (int i = 0; i < 4; i++) warning = Tick(c, 200, terrain: true);
+        Check(warning == FlightCue.Terrain && c.WarningActive, "rising terrain warning starts with terrain");
+        pull = false;
+        for (int i = 0; i < 36; i++) pull |= Tick(c, 200, terrain: true) == FlightCue.PullUp;
+        Check(pull, "persistent terrain warning escalates");
+        Tick(c, 200); Check(!c.WarningActive, "terrain warning clears on recovery");
+
+        c = new FlightCallouts();
+        warning = FlightCue.None;
+        for (int i = 0; i < 16; i++) { var k = Tick(c, 500, stall: true); if (k != FlightCue.None) warning = k; }
+        Check(warning == FlightCue.Stall && c.WarningActive, "sustained game stall announces stall");
+        Tick(c, 0, ground: true, stall: true, terrain: true);
+        Check(!c.WarningActive, "grounded game aircraft suppresses all warnings");
+
+        var pos = new Vector3(0, 12, 0);
+        Check(!FlightCallouts.RisingTerrainRisk(pos, new Vector3(0,-4,45), 0, Flat),
+            "normal flat-ground descent is not terrain hazard");
+        Check(FlightCallouts.RisingTerrainRisk(pos, new Vector3(0,0,45), 0, (x,z) => z > 45 ? 20 : 0),
+            "rising simulated terrain enters travel path");
+        Check(!FlightCallouts.RisingTerrainRisk(pos, new Vector3(0,15,45), 0, (x,z) => z > 45 ? 20 : 0),
+            "climbing away from rising simulated terrain avoids warning");
+    }
+
     public static void Main()
     {
         CheckAircraft();
@@ -383,6 +455,7 @@ internal static class Program
         Placement();
         ThrottleControls();
         AudioMix();
+        CalloutTests();
         ControlsAndCamera();
         MouseGuidance();
         Aerodynamics();

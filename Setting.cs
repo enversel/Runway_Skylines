@@ -95,7 +95,11 @@ namespace RunwaySkylines
         [SettingsUISlider(min = 0, max = 100, step = 5, scalarMultiplier = 1)]
         public int SoundVolumePercent { get; set; } = 100;
 
-        public override void SetDefaults() { SoundVolumePercent = 100; }
+        [SettingsUISection(TabGeneral, GroupAudio)]
+        [SettingsUISlider(min = 0, max = 100, step = 5, scalarMultiplier = 1)]
+        public int NarrationVolumePercent { get; set; } = 100;
+
+        public override void SetDefaults() { SoundVolumePercent = 100; NarrationVolumePercent = 100; }
 
         internal ProxyBinding Binding(FlightKey key)
         {
