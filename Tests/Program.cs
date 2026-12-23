@@ -865,6 +865,19 @@ internal static class Program
 
     private static void Gamepad()
     {
+        // All four preference combinations and same-axis keyboard priority.
+        foreach (bool kbInvert in new[] { false, true })
+        foreach (bool padInvert in new[] { false, true })
+        {
+            float keyboardUp = kbInvert ? -1f : 1f;
+            float controllerBack = padInvert ? -.6f : .6f;
+            Check(GamepadControls.Pitch(1, 0, kbInvert, padInvert) == keyboardUp &&
+                GamepadControls.Pitch(-1, 0, kbInvert, padInvert) == -keyboardUp, "keyboard inversion independent");
+            Check(GamepadControls.Pitch(0, -.6f, kbInvert, padInvert) == controllerBack &&
+                GamepadControls.Pitch(0, .6f, kbInvert, padInvert) == -controllerBack, "controller inversion independent");
+            Check(GamepadControls.Pitch(1, .6f, kbInvert, padInvert) == keyboardUp &&
+                GamepadControls.Pitch(0, 0, kbInvert, padInvert) == 0, "pitch priority and neutral");
+        }
         var gate = new GamepadControls();
         PadFrame Sample(int id, Vector2 left = default, Vector2 right = default, float lt = 0, float rt = 0,
             PadButtons buttons = PadButtons.None) => gate.Sample(id, left, right, lt, rt, buttons);

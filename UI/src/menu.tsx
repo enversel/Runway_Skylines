@@ -137,14 +137,14 @@ export function RunwayMenu() {
   const cityUI = useValue(cityUI$), hints = useValue(hints$), feet = useValue(feet$);
   const bank = useValue(bank$), exitPending = useValue(exitPending$);
   const controller = useValue(gamepadActive$);
-  const padArgs = hintArgs(useValue(padHint$), ["LB/RB","RT/LT","D↑","D↓","Y","RT"]);
+  const padArgs = hintArgs(useValue(padHint$), ["LB/RB","RT/LT","D↑","D↓","Y","RT","normal"]);
   const px = useValue(padX$), py = useValue(padY$);
   const exitPrompt = exitPending && <div className={styles.exitPrompt}>{t(controller ? "pad.exit" : "hint.exit")}</div>;
   const tracers = useValue(tracers$);
   const flightHint = useValue(flightHint$), rotationKeys = useValue(rotationKeys$), takeoffHint = useValue(takeoffHint$);
   const controls = controller ? t("pad.flight", ...padArgs.slice(0, 5)) : t("hint.flight", ...hintArgs(flightHint, ["W/S", "T/G", "Q/E", "A/D", "F", "L", "P"]));
   const takeoffArgs = hintArgs(takeoffHint, ["W", "T", "S"]);
-  const takeoff = controller ? t("pad.takeoff", padArgs[5]) : t("takeoff.instructions", ...takeoffArgs);
+  const takeoff = controller ? t(padArgs[6] === "inverted" ? "pad.takeoffInverted" : "pad.takeoff", padArgs[5]) : t("takeoff.instructions", ...takeoffArgs);
   const noticeText = notice === "notice.landingFailed" ? t("notice.landingFailed")
     : notice === "notice.flightError" ? t("notice.flightError") : "";
   const placementText = placementReadout(instruments, t);

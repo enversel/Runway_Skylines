@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "Громкость голосовых сообщений и предупреждений (%)",
   "settings.NarrationVolumePercent.desc": "Настройка громкости сообщений о высоте и голосовых предупреждений отдельно от звуков полёта.",
   "settings.ResetControls.label": "Сбросить управление полётом",
-  "settings.ResetControls.desc": "Восстанавливает исходные назначения клавиатуры и геймпада.",
+  "settings.ResetControls.desc": "Восстанавливает исходные назначения и направления тангажа клавиатуры и геймпада.",
   "settings.PowerUpKey.label": "Увеличить тягу",
   "settings.PowerDownKey.label": "Уменьшить тягу",
   "settings.PitchDownKey.label": "Опустить нос",
@@ -30,5 +30,9 @@
   "settings.PadYawRightKey.label": "Рыскание вправо / Поворот при размещении вправо",
   "settings.PadFlapsKey.label": "Переключить закрылки",
   "settings.PadGearKey.label": "Убрать/выпустить шасси",
-  "settings.PadViewKey.label": "Сменить вид камеры"
+  "settings.PadViewKey.label": "Сменить вид камеры",
+  "settings.InvertKeyboardPitch.label": "Инвертировать тангаж вверх/вниз",
+  "settings.InvertKeyboardPitch.desc": "Меняет местами функции клавиш подъёма и опускания носа. Не влияет на мышь и геймпад.",
+  "settings.InvertControllerPitch.label": "Инвертировать тангаж вверх/вниз",
+  "settings.InvertControllerPitch.desc": "Левый стик: по горизонтали — крен, по вертикали — тангаж. По умолчанию движение на себя поднимает нос. Меняется только вертикальное направление."
 }

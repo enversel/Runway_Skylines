@@ -118,6 +118,8 @@ namespace RunwaySkylines
             AddOption(entries, nameof(Setting.SoundVolumePercent));
             AddOption(entries, nameof(Setting.NarrationVolumePercent));
             AddOption(entries, nameof(Setting.ResetControls));
+            AddOption(entries, nameof(Setting.InvertKeyboardPitch));
+            AddOption(entries, nameof(Setting.InvertControllerPitch));
             Add(entries, nameof(Setting.PowerUpKey), Setting.ActionPowerUp);
             Add(entries, nameof(Setting.PowerDownKey), Setting.ActionPowerDown);
             Add(entries, nameof(Setting.PitchDownKey), Setting.ActionPitchDown);

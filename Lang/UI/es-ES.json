@@ -39,5 +39,6 @@
   "pad.exit": "Pulsa B otra vez para salir",
   "pad.pointer": "Cursor de colocación",
   "pad.bailout": "Abandonar el avión · Mantén X",
-  "pad.descent": "LS mover · RS mirar · {0} vista"
+  "pad.descent": "LS mover · RS mirar · {0} vista",
+  "pad.takeoffInverted": "A: iniciar vuelo · X: recolocar. Aumenta la potencia con {0}; empuja LS hacia delante para elevar el morro."
 }

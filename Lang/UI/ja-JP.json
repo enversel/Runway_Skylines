@@ -39,5 +39,6 @@
   "pad.exit": "Bをもう一度押して終了",
   "pad.pointer": "配置カーソル",
   "pad.bailout": "機体脱出 · Xを押し続ける",
-  "pad.descent": "LS移動 · RS見回し · {0}視点"
+  "pad.descent": "LS移動 · RS見回し · {0}視点",
+  "pad.takeoffInverted": "Aで飛行開始、Xで再配置。{0}で出力を上げ、LSを奥に倒して機首を上げます。"
 }

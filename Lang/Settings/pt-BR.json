@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "Volume da narração e dos alertas (%)",
   "settings.NarrationVolumePercent.desc": "Ajusta o volume dos avisos de altura e dos alertas de voz separadamente dos efeitos de voo.",
   "settings.ResetControls.label": "Restaurar controles de voo",
-  "settings.ResetControls.desc": "Restaura a configuração original do teclado e do controle.",
+  "settings.ResetControls.desc": "Restaura os comandos e o sentido de arfagem originais do teclado e do controle.",
   "settings.PowerUpKey.label": "Aumentar potência",
   "settings.PowerDownKey.label": "Reduzir potência",
   "settings.PitchDownKey.label": "Baixar o nariz",
@@ -30,5 +30,9 @@
   "settings.PadYawRightKey.label": "Guinada à direita / Girar posicionamento à direita",
   "settings.PadFlapsKey.label": "Alternar flapes",
   "settings.PadGearKey.label": "Recolher/baixar trem de pouso",
-  "settings.PadViewKey.label": "Alternar visão da câmera"
+  "settings.PadViewKey.label": "Alternar visão da câmera",
+  "settings.InvertKeyboardPitch.label": "Inverter arfagem para cima/baixo",
+  "settings.InvertKeyboardPitch.desc": "Troca as funções das teclas de erguer e baixar o nariz. Não afeta o mouse nem o controle.",
+  "settings.InvertControllerPitch.label": "Inverter arfagem para cima/baixo",
+  "settings.InvertControllerPitch.desc": "Analógico esquerdo: horizontal = rolagem; vertical = arfagem. Por padrão, puxar para trás ergue o nariz. Inverte somente o sentido vertical."
 }

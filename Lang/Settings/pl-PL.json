@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "Głośność komunikatów i ostrzeżeń (%)",
   "settings.NarrationVolumePercent.desc": "Reguluje głośność komunikatów o wysokości i ostrzeżeń głosowych niezależnie od dźwięków lotu.",
   "settings.ResetControls.label": "Przywróć sterowanie domyślne",
-  "settings.ResetControls.desc": "Przywraca domyślne przypisania klawiatury i kontrolera.",
+  "settings.ResetControls.desc": "Przywraca domyślne przypisania i kierunek pochylenia klawiatury oraz kontrolera.",
   "settings.PowerUpKey.label": "Zwiększ moc",
   "settings.PowerDownKey.label": "Zmniejsz moc",
   "settings.PitchDownKey.label": "Opuść nos samolotu",
@@ -30,5 +30,9 @@
   "settings.PadYawRightKey.label": "Odchylenie w prawo / Obrót przy ustawianiu w prawo",
   "settings.PadFlapsKey.label": "Przełącz klapy",
   "settings.PadGearKey.label": "Schowaj/wysuń podwozie",
-  "settings.PadViewKey.label": "Zmień widok kamery"
+  "settings.PadViewKey.label": "Zmień widok kamery",
+  "settings.InvertKeyboardPitch.label": "Odwróć pochylenie góra/dół",
+  "settings.InvertKeyboardPitch.desc": "Zamienia funkcje klawiszy unoszenia i opuszczania nosa. Nie zmienia obsługi myszy ani kontrolera.",
+  "settings.InvertControllerPitch.label": "Odwróć pochylenie góra/dół",
+  "settings.InvertControllerPitch.desc": "Lewy drążek: poziomo — przechylenie, pionowo — pochylenie. Domyślnie odciągnięcie drążka unosi nos. Odwraca tylko kierunek pionowy."
 }

@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "Lautstärke der Ansagen und Warnungen (%)",
   "settings.NarrationVolumePercent.desc": "Lautstärke der Höhenansagen und Sprachwarnungen unabhängig von den Fluggeräuschen einstellen.",
   "settings.ResetControls.label": "Flugsteuerung zurücksetzen",
-  "settings.ResetControls.desc": "Standardbelegung für Tastatur und Controller wiederherstellen.",
+  "settings.ResetControls.desc": "Stellt die ursprüngliche Tastenbelegung und Nickrichtung für Tastatur und Controller wieder her.",
   "settings.PowerUpKey.label": "Motorleistung erhöhen",
   "settings.PowerDownKey.label": "Motorleistung verringern",
   "settings.PitchDownKey.label": "Nase senken",
@@ -30,5 +30,9 @@
   "settings.PadYawRightKey.label": "Nach rechts gieren / Platzierung rechts drehen",
   "settings.PadFlapsKey.label": "Landeklappen umschalten",
   "settings.PadGearKey.label": "Fahrwerk ein-/ausfahren",
-  "settings.PadViewKey.label": "Kameraperspektive wechseln"
+  "settings.PadViewKey.label": "Kameraperspektive wechseln",
+  "settings.InvertKeyboardPitch.label": "Nicken nach oben/unten umkehren",
+  "settings.InvertKeyboardPitch.desc": "Vertauscht die Funktionen der Tasten zum Heben und Senken der Nase. Maus und Controller bleiben unverändert.",
+  "settings.InvertControllerPitch.label": "Nicken nach oben/unten umkehren",
+  "settings.InvertControllerPitch.desc": "Linker Stick: horizontal Rollen, vertikal Nicken. Standardmäßig hebt Zurückziehen die Nase. Kehrt nur die vertikale Richtung um."
 }

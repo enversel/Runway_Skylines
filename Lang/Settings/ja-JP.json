@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "音声案内・警報音量 (%)",
   "settings.NarrationVolumePercent.desc": "高度コールアウトと音声警報の音量を飛行効果音とは別に調整します。",
   "settings.ResetControls.label": "飛行操作を初期化",
-  "settings.ResetControls.desc": "キーボードとコントローラーの割り当てを初期設定に戻します。",
+  "settings.ResetControls.desc": "キーボードとコントローラーの割り当ておよびピッチ方向を初期設定に戻します。",
   "settings.PowerUpKey.label": "出力を上げる",
   "settings.PowerDownKey.label": "出力を下げる",
   "settings.PitchDownKey.label": "機首を下げる",
@@ -30,5 +30,9 @@
   "settings.PadYawRightKey.label": "右ヨー / 配置時に右回転",
   "settings.PadFlapsKey.label": "フラップ切り替え",
   "settings.PadGearKey.label": "降着装置の格納・展開",
-  "settings.PadViewKey.label": "視点切り替え"
+  "settings.PadViewKey.label": "視点切り替え",
+  "settings.InvertKeyboardPitch.label": "機首上げ/下げを反転",
+  "settings.InvertKeyboardPitch.desc": "機首上げと機首下げのキー操作を入れ替えます。マウスとコントローラーの操作には影響しません。",
+  "settings.InvertControllerPitch.label": "機首上げ/下げを反転",
+  "settings.InvertControllerPitch.desc": "左スティックの左右はロール、上下はピッチです。初期設定は手前に倒すと機首が上がります。ピッチ方向のみ反転します。"
 }

@@ -39,5 +39,6 @@
   "pad.exit": "Drücke erneut B zum Beenden",
   "pad.pointer": "Platzierungscursor",
   "pad.bailout": "Absprung · X weiter halten",
-  "pad.descent": "LS Bewegen · RS Umsehen · {0} Ansicht"
+  "pad.descent": "LS Bewegen · RS Umsehen · {0} Ansicht",
+  "pad.takeoffInverted": "A: Flug starten · X: neu platzieren. Mit {0} Leistung erhöhen, LS nach vorne drücken, um die Nase zu heben."
 }

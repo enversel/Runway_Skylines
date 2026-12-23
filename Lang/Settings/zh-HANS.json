@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "语音播报和警报音量 (%)",
   "settings.NarrationVolumePercent.desc": "独立于飞行音效调节高度播报和语音警告的音量。",
   "settings.ResetControls.label": "重置飞行操控",
-  "settings.ResetControls.desc": "恢复默认键盘和控制器按键设置。",
+  "settings.ResetControls.desc": "恢复键盘和手柄的默认按键绑定及俯仰方向。",
   "settings.PowerUpKey.label": "增大功率",
   "settings.PowerDownKey.label": "减小功率",
   "settings.PitchDownKey.label": "压低机头",
@@ -30,5 +30,9 @@
   "settings.PadYawRightKey.label": "向右偏航 / 放置时右转",
   "settings.PadFlapsKey.label": "切换襟翼",
   "settings.PadGearKey.label": "收放起落架",
-  "settings.PadViewKey.label": "切换视角"
+  "settings.PadViewKey.label": "切换视角",
+  "settings.InvertKeyboardPitch.label": "反转抬头/低头",
+  "settings.InvertKeyboardPitch.desc": "交换抬头和低头按键的功能，不影响鼠标或手柄操作。",
+  "settings.InvertControllerPitch.label": "反转抬头/低头",
+  "settings.InvertControllerPitch.desc": "左摇杆：左右控制横滚，上下控制俯仰。默认向后拉会抬起机头。此选项仅反转俯仰方向。"
 }

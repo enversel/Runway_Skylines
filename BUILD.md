@@ -1,6 +1,6 @@
 # M1 — 로컬 개발 및 테스트
 
-Runway Skylines v0.1.0은 개발용 자유비행 프로토타입입니다. PDX 게시용 빌드가 아닙니다.
+Runway Skylines v0.1.0 로컬 개발 및 테스트 절차입니다. 실제 PDX 게시 방법은 [게시 가이드](docs/PUBLISH.md)를 참고하세요.
 
 ## 게임 없이 실행하는 검사
 

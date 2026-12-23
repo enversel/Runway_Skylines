@@ -399,7 +399,9 @@ namespace RunwaySkylines
             var input = new PilotInput {
                 Aspect = (float)Screen.width / Mathf.Max(1, Screen.height),
                 Mouse = pad.Looking ? padLook : _armed ? new System.Numerics.Vector2(delta.x, delta.y) : default,
-                Pitch = GamepadControls.Combine(Axis(Setting.Pressed(flightKb, FlightKey.PitchDown), Setting.Pressed(flightKb, FlightKey.PitchUp)), -pad.Left.Y),
+                Pitch = GamepadControls.Pitch(
+                    Axis(Setting.Pressed(flightKb, FlightKey.PitchDown), Setting.Pressed(flightKb, FlightKey.PitchUp)),
+                    pad.Left.Y, Setting.KeyboardPitchInverted, Setting.ControllerPitchInverted),
                 Yaw = GamepadControls.Combine(Axis(Setting.Pressed(flightKb, FlightKey.YawLeft), Setting.Pressed(flightKb, FlightKey.YawRight)), pad.Yaw),
                 Roll = GamepadControls.Combine(Axis(Setting.Pressed(flightKb, FlightKey.RollLeft), Setting.Pressed(flightKb, FlightKey.RollRight)), pad.Left.X),
                 Power = GamepadControls.Combine(Axis(Setting.Pressed(flightKb, FlightKey.PowerDown), Setting.Pressed(flightKb, FlightKey.PowerUp)), pad.Power),

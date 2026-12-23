@@ -39,4 +39,4 @@ export const bailThirdPerson$ = bindValue<boolean>(group, "BailThirdPerson", tru
 export const gamepadActive$ = bindValue(group, "GamepadActive", false);
 export const padX$ = bindValue(group, "PadX", -1);
 export const padY$ = bindValue(group, "PadY", -1);
-export const padHint$ = bindValue(group, "PadHint", "LB/RB\nRT/LT\nD↑\nD↓\nY\nRT");
+export const padHint$ = bindValue(group, "PadHint", "LB/RB\nRT/LT\nD↑\nD↓\nY\nRT\nnormal");

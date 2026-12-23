@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "Narration and warning volume (%)",
   "settings.NarrationVolumePercent.desc": "Adjust altitude callouts and spoken warnings separately from flight effects.",
   "settings.ResetControls.label": "Reset flight controls",
-  "settings.ResetControls.desc": "Restore the original keyboard and controller bindings.",
+  "settings.ResetControls.desc": "Restore the original keyboard and controller bindings and pitch directions.",
   "settings.PowerUpKey.label": "Increase power",
   "settings.PowerDownKey.label": "Decrease power",
   "settings.PitchDownKey.label": "Pitch down",
@@ -30,5 +30,9 @@
   "settings.PadYawRightKey.label": "Yaw right / Placement right",
   "settings.PadFlapsKey.label": "Toggle flaps",
   "settings.PadGearKey.label": "Toggle landing gear",
-  "settings.PadViewKey.label": "Change camera view"
+  "settings.PadViewKey.label": "Change camera view",
+  "settings.InvertKeyboardPitch.label": "Invert pitch up/down",
+  "settings.InvertKeyboardPitch.desc": "Swap the functions of the pitch-up and pitch-down keys. Mouse and controller input remain unchanged.",
+  "settings.InvertControllerPitch.label": "Invert pitch up/down",
+  "settings.InvertControllerPitch.desc": "Left stick: horizontal = roll; vertical = pitch. By default, pulling back raises the nose. Enable to reverse the vertical direction only."
 }

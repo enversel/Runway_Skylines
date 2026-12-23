@@ -39,5 +39,6 @@
   "pad.exit": "Appuyez à nouveau sur B pour quitter",
   "pad.pointer": "Curseur de placement",
   "pad.bailout": "Quitter l’avion · Maintenez X",
-  "pad.descent": "LS déplacement · RS regarder · {0} vue"
+  "pad.descent": "LS déplacement · RS regarder · {0} vue",
+  "pad.takeoffInverted": "A : commencer le vol · X : repositionner. Augmentez la puissance avec {0} et poussez LS vers l’avant pour cabrer."
 }

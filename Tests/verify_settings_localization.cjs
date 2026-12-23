@@ -29,6 +29,14 @@ for (const property of optionProperties) {
   labels.add(`settings.${property}.desc`);
   assert.match(setting, new RegExp(`public\\s+\\w+\\s+${property}\\s*\\{`));
 }
+// Persisted controls are two different bools on their respective tabs; the
+// game has no special keyboard/pad detection requirement for these switches.
+assert.match(setting, /SettingsUISection\(TabKeyboard, GroupKeys\)\]\s*public bool InvertKeyboardPitch \{ get; set; \}/);
+assert.match(setting, /SettingsUISection\(TabController, GroupPad\)\]\s*public bool InvertControllerPitch \{ get; set; \}/);
+assert.match(setting, /SetDefaults\(\)[\s\S]+?InvertKeyboardPitch = false;[\s\S]+?InvertControllerPitch = false;/);
+assert.match(setting, /ActualPitchUp => KeyboardPitchInverted \? FlightKey.PitchDown : FlightKey.PitchUp/);
+assert.match(setting, /TakeoffHint[\s\S]+?KeyLabel\(ActualPitchUp\)/);
+assert.match(read("FlightController.cs"), /Pitch = GamepadControls.Pitch\([\s\S]+?pad.Left.Y, Setting.KeyboardPitchInverted, Setting.ControllerPitchInverted\)/);
 const declaredBindings = [...setting.matchAll(/\[SettingsUIKeyboardBinding\([^\n]+, (\w+)\)\]\s*public ProxyBinding (\w+)\s*\{/g)];
 assert.deepEqual(sorted(remapProperties.map(m => m[1]+":"+m[2])),
   sorted(declaredBindings.map(m => m[2]+":"+m[1])),

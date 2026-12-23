@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "나레이션 및 경고음 볼륨 (%)",
   "settings.NarrationVolumePercent.desc": "고도 콜아웃과 음성 경고의 음량을 비행 효과음과 별도로 조절합니다.",
   "settings.ResetControls.label": "비행 조작 초기화",
-  "settings.ResetControls.desc": "기본 키보드 및 컨트롤러 조작 할당을 복원합니다.",
+  "settings.ResetControls.desc": "기본 키보드 및 컨트롤러 조작 할당과 피치 방향을 복원합니다.",
   "settings.PowerUpKey.label": "출력 증가",
   "settings.PowerDownKey.label": "출력 감소",
   "settings.PitchDownKey.label": "기수 내리기",
@@ -30,5 +30,9 @@
   "settings.PadYawRightKey.label": "기수 오른쪽 / 배치 오른쪽 회전",
   "settings.PadFlapsKey.label": "플랩 전환",
   "settings.PadGearKey.label": "랜딩기어 전환",
-  "settings.PadViewKey.label": "시점 전환"
+  "settings.PadViewKey.label": "시점 전환",
+  "settings.InvertKeyboardPitch.label": "기수 올리기/내리기 반전",
+  "settings.InvertKeyboardPitch.desc": "기수를 올리는 키와 내리는 키의 기능을 서로 바꿉니다. 마우스와 컨트롤러 조작에는 영향을 주지 않습니다.",
+  "settings.InvertControllerPitch.label": "기수 올리기/내리기 반전",
+  "settings.InvertControllerPitch.desc": "왼쪽 스틱 좌우는 롤, 상하는 피치입니다. 기본값은 뒤로 당기면 기수가 올라갑니다. 이 옵션은 피치 방향만 반전합니다."
 }

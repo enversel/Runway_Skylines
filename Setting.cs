@@ -116,9 +116,21 @@ namespace RunwaySkylines
         [SettingsUIKeyboardBinding(BindingKeyboard.P, ActionView)]
         public ProxyBinding ViewKey { get; set; }
 
+        [SettingsUISection(TabKeyboard, GroupKeys)]
+        public bool InvertKeyboardPitch { get; set; }
+
         [SettingsUISection(TabGeneral, GroupKeys)]
         [SettingsUIButton]
-        public bool ResetControls { set { if (value) ResetKeyBindings(); } }
+        public bool ResetControls
+        {
+            set
+            {
+                if (!value) return;
+                ResetKeyBindings();
+                InvertKeyboardPitch = false;
+                InvertControllerPitch = false;
+            }
+        }
 
         [SettingsUISection(TabController, GroupPad)]
         [SettingsUIGamepadBinding(BindingGamepad.RightTrigger, ActionPadPowerUp)]
@@ -148,6 +160,9 @@ namespace RunwaySkylines
         [SettingsUIGamepadBinding(BindingGamepad.North, ActionPadView)]
         public ProxyBinding PadViewKey { get; set; }
 
+        [SettingsUISection(TabController, GroupPad)]
+        public bool InvertControllerPitch { get; set; }
+
         [SettingsUISection(TabGeneral, GroupAudio)]
         [SettingsUISlider(min = 0, max = 100, step = 5, scalarMultiplier = 1)]
         public int SoundVolumePercent { get; set; } = 100;
@@ -156,7 +171,19 @@ namespace RunwaySkylines
         [SettingsUISlider(min = 0, max = 100, step = 5, scalarMultiplier = 1)]
         public int NarrationVolumePercent { get; set; } = 100;
 
-        public override void SetDefaults() { SoundVolumePercent = 100; NarrationVolumePercent = 100; }
+        public override void SetDefaults()
+        {
+            SoundVolumePercent = 100;
+            NarrationVolumePercent = 100;
+            InvertKeyboardPitch = false;
+            InvertControllerPitch = false;
+        }
+
+        internal static bool KeyboardPitchInverted => Mod.Settings?.InvertKeyboardPitch == true;
+        internal static bool ControllerPitchInverted => Mod.Settings?.InvertControllerPitch == true;
+
+        private static FlightKey ActualPitchUp => KeyboardPitchInverted ? FlightKey.PitchDown : FlightKey.PitchUp;
+        private static FlightKey ActualPitchDown => KeyboardPitchInverted ? FlightKey.PitchUp : FlightKey.PitchDown;
 
         internal ProxyBinding Binding(FlightKey key)
         {
@@ -377,11 +404,11 @@ namespace RunwaySkylines
         // display name can contain punctuation such as |). Locale-specific
         // sentence templates live in Lang/UI and are rendered by the UI.
         internal static string TakeoffHint => string.Join("\n",
-            KeyLabel(FlightKey.PowerUp), KeyLabel(FlightKey.PitchUp), KeyLabel(FlightKey.PowerDown));
+            KeyLabel(FlightKey.PowerUp), KeyLabel(ActualPitchUp), KeyLabel(FlightKey.PowerDown));
 
         internal static string FlightHint => string.Join("\n",
             Pair(FlightKey.PowerUp, FlightKey.PowerDown),
-            Pair(FlightKey.PitchUp, FlightKey.PitchDown),
+            Pair(ActualPitchUp, ActualPitchDown),
             Pair(FlightKey.YawLeft, FlightKey.YawRight),
             Pair(FlightKey.RollLeft, FlightKey.RollRight),
             KeyLabel(FlightKey.Flaps), KeyLabel(FlightKey.Gear), KeyLabel(FlightKey.View));

@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "Volume des annonces et alertes (%)",
   "settings.NarrationVolumePercent.desc": "Règle le volume des annonces de hauteur et des alertes vocales indépendamment des effets de vol.",
   "settings.ResetControls.label": "Réinitialiser les commandes de vol",
-  "settings.ResetControls.desc": "Rétablit les commandes par défaut du clavier et de la manette.",
+  "settings.ResetControls.desc": "Restaure les affectations et le sens du tangage d’origine du clavier et de la manette.",
   "settings.PowerUpKey.label": "Augmenter la puissance",
   "settings.PowerDownKey.label": "Réduire la puissance",
   "settings.PitchDownKey.label": "Piquer",
@@ -30,5 +30,9 @@
   "settings.PadYawRightKey.label": "Lacet à droite / Rotation à droite au placement",
   "settings.PadFlapsKey.label": "Basculer les volets",
   "settings.PadGearKey.label": "Rentrer/sortir le train d’atterrissage",
-  "settings.PadViewKey.label": "Changer de vue"
+  "settings.PadViewKey.label": "Changer de vue",
+  "settings.InvertKeyboardPitch.label": "Inverser le tangage haut/bas",
+  "settings.InvertKeyboardPitch.desc": "Échange les fonctions des touches pour cabrer et piquer. La souris et la manette ne changent pas.",
+  "settings.InvertControllerPitch.label": "Inverser le tangage haut/bas",
+  "settings.InvertControllerPitch.desc": "Stick gauche : horizontal = roulis ; vertical = tangage. Par défaut, tirer vers soi fait cabrer. Inverse uniquement le sens vertical."
 }

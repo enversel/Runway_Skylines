@@ -47,7 +47,7 @@ namespace RunwaySkylines {
         public string GetBindingKeyLocaleID(string s) => "BINDING.KEY."+s;
         public string GetBindingKeyHintLocaleID(string s) => "BINDING.HINT."+s;
         public int SoundVolumePercent, NarrationVolumePercent;
-        public bool ResetControls;
+        public bool ResetControls, InvertKeyboardPitch, InvertControllerPitch;
         public const string ActionPowerUp = "RunwaySkylines.PowerUp"; public object PowerUpKey;
         public const string ActionPowerDown = "RunwaySkylines.PowerDown"; public object PowerDownKey;
         public const string ActionPitchDown = "RunwaySkylines.PitchDown"; public object PitchDownKey;
@@ -78,7 +78,9 @@ namespace RunwaySkylines {
             var d = Game.SceneFlow.GameManager.instance.localizationManager.Registered;
             Check(d.Count==13, "locale count: "+d.Count);
             foreach (var (locale, texts) in d) {
-                Check(texts.Count==89, locale + " key count " + texts.Count);
+                Check(texts.Count==93, locale + " key count " + texts.Count);
+                Check(!string.IsNullOrWhiteSpace(texts["OPTIONS.LABEL.InvertKeyboardPitch"]), locale+" keyboard inversion");
+                Check(!string.IsNullOrWhiteSpace(texts["OPTIONS.DESC.InvertControllerPitch"]), locale+" controller inversion");
                 Check(texts["OPTIONS.PAGE"]=="Runway Skylines", locale+" brand");
                 Check(texts["BINDING.KEY.RunwaySkylines.PowerUp"]==texts["OPTIONS.LABEL.PowerUpKey"], locale+" label");
                 Check(texts["BINDING.HINT.RunwaySkylines.PowerUp"]==texts["OPTIONS.LABEL.PowerUpKey"], locale+" hint");

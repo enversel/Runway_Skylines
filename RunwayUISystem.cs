@@ -229,7 +229,8 @@ namespace RunwaySkylines
             return string.Join("\n",
                 Label(FlightKey.YawLeft) + "/" + Label(FlightKey.YawRight),
                 Label(FlightKey.PowerUp) + "/" + Label(FlightKey.PowerDown),
-                Label(FlightKey.Flaps), Label(FlightKey.Gear), Label(FlightKey.View), Label(FlightKey.PowerUp));
+                Label(FlightKey.Flaps), Label(FlightKey.Gear), Label(FlightKey.View), Label(FlightKey.PowerUp),
+                Setting.ControllerPitchInverted ? "inverted" : "normal");
         }
 
         private void ToggleMenu()

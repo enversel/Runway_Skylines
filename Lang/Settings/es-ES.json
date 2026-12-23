@@ -7,7 +7,7 @@
   "settings.NarrationVolumePercent.label": "Volumen de avisos de voz y alertas (%)",
   "settings.NarrationVolumePercent.desc": "Ajusta el volumen de los avisos de altura y las alertas de voz por separado de los efectos de vuelo.",
   "settings.ResetControls.label": "Restablecer controles de vuelo",
-  "settings.ResetControls.desc": "Restaura la asignación original de teclado y mando.",
+  "settings.ResetControls.desc": "Restaura las asignaciones y el sentido del cabeceo originales del teclado y el mando.",
   "settings.PowerUpKey.label": "Aumentar potencia",
   "settings.PowerDownKey.label": "Reducir potencia",
   "settings.PitchDownKey.label": "Bajar el morro",
@@ -30,5 +30,9 @@
   "settings.PadYawRightKey.label": "Guiñada a la derecha / Girar posición a la derecha",
   "settings.PadFlapsKey.label": "Alternar flaps",
   "settings.PadGearKey.label": "Alternar tren de aterrizaje",
-  "settings.PadViewKey.label": "Cambiar vista de cámara"
+  "settings.PadViewKey.label": "Cambiar vista de cámara",
+  "settings.InvertKeyboardPitch.label": "Invertir cabeceo arriba/abajo",
+  "settings.InvertKeyboardPitch.desc": "Intercambia las funciones de las teclas para elevar y bajar el morro. No afecta al ratón ni al mando.",
+  "settings.InvertControllerPitch.label": "Invertir cabeceo arriba/abajo",
+  "settings.InvertControllerPitch.desc": "Stick izquierdo: horizontal = alabeo; vertical = cabeceo. De forma predeterminada, tirar hacia atrás eleva el morro. Solo invierte el eje vertical."
 }

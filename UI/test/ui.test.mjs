@@ -215,7 +215,7 @@ test("all ten UI catalogs match keys and placeholders", () => {
   const fallback = catalogs["en-US"];
   const expectedKeys = Object.keys(fallback).sort();
   const placeholders = str => [...str.matchAll(/\{(\d+)\}/g)].map(m=>m[1]).sort();
-  assert.equal(expectedKeys.length, 41);
+  assert.equal(expectedKeys.length, 42);
   for (const language of locales) {
     const catalog = catalogs[language];
     assert.deepEqual(Object.keys(catalog).sort(), expectedKeys, language);
@@ -313,7 +313,7 @@ test("compiled UI follows each active game locale and preserves remapped keys/AS
     values.BailPhase = 3;
     assert.ok(textExists(bailHud(), catalog["bailout.landed"]));
     Object.assign(values, { GamepadActive: true, Stage: 1, MenuOpen: true, BailPhase: 0, BailProgress: 0,
-      PadX: .5, PadY: .25, PadHint: "L1/R1\nR2/L2\nD↑\nD↓\nTriangle\nR2" });
+      PadX: .5, PadY: .25, PadHint: "L1/R1\nR2/L2\nD↑\nD↓\nTriangle\nR2\nnormal" });
     const padPreview = Menu();
     const padPointer = find(padPreview, n => n.props["aria-label"] === catalog["pad.pointer"]);
     assert.equal(padPointer.props.style.left, "50%");
@@ -323,6 +323,14 @@ test("compiled UI follows each active game locale and preserves remapped keys/AS
     values.Stage = 2;
     assert.ok(textExists(Menu(), "R2"));
     noPlaceholders(Menu());
+    assert.equal(lines(Menu()).join("").replace(/\s/g, ""), catalog["pad.takeoff"].replace("{0}", "R2").replace(/\s/g, ""));
+    assert.ok(lines(Menu()).every(line => lineWidth(line) <= 16.001));
+    values.PadHint = "L1/R1\nR2/L2\nD↑\nD↓\nTriangle\nR2\ninverted";
+    // The actual alternate instruction is exercised for every UI language.
+    assert.equal(lines(Menu()).join("").replace(/\s/g, ""), catalog["pad.takeoffInverted"].replace("{0}", "R2").replace(/\s/g, ""));
+    assert.ok(lines(Menu()).every(line => lineWidth(line) <= 16.001));
+    noPlaceholders(Menu());
+    values.PadHint = "L1/R1\nR2/L2\nD↑\nD↓\nTriangle\nR2\nnormal";
     Object.assign(values, { Stage: 3, MenuOpen: false, ExitPending: true });
     assert.ok(textExists(Menu(), catalog["pad.exit"]));
     assert.ok(textExists(Menu(), "R2/L2"));

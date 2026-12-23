@@ -105,6 +105,11 @@ namespace RunwaySkylines.Flight
         public static float Combine(float keyboard, float controller) =>
             keyboard != 0 ? keyboard : FlightMath.Limit(controller, -1, 1);
 
+        // Reverse only the selected device's pitch, before resolving keyboard priority.
+        // The stick's default direction is retained: pull back to pitch up.
+        public static float Pitch(float keyboard, float controllerStickY, bool invertKeyboard, bool invertController) =>
+            Combine(invertKeyboard ? -keyboard : keyboard, invertController ? controllerStickY : -controllerStickY);
+
         public static Vector2 MovePointer(Vector2 point, Vector2 stick, float seconds, float aspect)
         {
             var step = stick * (.65f * FlightMath.Limit(seconds, 0, .1f));

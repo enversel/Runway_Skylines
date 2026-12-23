@@ -39,5 +39,6 @@
   "pad.exit": "Press B again to exit",
   "pad.pointer": "Placement cursor",
   "pad.bailout": "Bail out · Keep holding X",
-  "pad.descent": "LS move · RS look · {0} view"
+  "pad.descent": "LS move · RS look · {0} view",
+  "pad.takeoffInverted": "A: enter flight · X: reposition. Increase power with {0}; push LS forward to lift the nose."
 }

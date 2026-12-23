@@ -39,5 +39,6 @@
   "pad.exit": "Pressione B novamente para sair",
   "pad.pointer": "Cursor de posicionamento",
   "pad.bailout": "Abandonar a aeronave · Segure X",
-  "pad.descent": "LS mover · RS olhar · {0} visão"
+  "pad.descent": "LS mover · RS olhar · {0} visão",
+  "pad.takeoffInverted": "A: iniciar voo · X: reposicionar. Aumente a potência com {0}; empurre LS para a frente para erguer o nariz."
 }

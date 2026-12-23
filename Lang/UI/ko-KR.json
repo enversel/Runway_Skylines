@@ -39,5 +39,6 @@
   "pad.exit": "종료하려면 B를 한 번 더 누르세요",
   "pad.pointer": "배치 커서",
   "pad.bailout": "기체 탈출 · X 계속 누르기",
-  "pad.descent": "LS 이동 · RS 시야 · {0} 시점"
+  "pad.descent": "LS 이동 · RS 시야 · {0} 시점",
+  "pad.takeoffInverted": "A로 비행 시작 · X로 재배치. {0}로 출력 증가, 왼쪽 스틱을 앞으로 밀어 기수를 올리세요."
 }
