@@ -19,6 +19,10 @@
     <Reference Include="UnityEngine.CoreModule"><Private>false</Private></Reference>
     <EmbeddedResource Include="Assets/Spitfire.bytes" LogicalName="RunwaySkylines.Spitfire" />
     <EmbeddedResource Include="Assets/SpitfireHigh.bytes" LogicalName="RunwaySkylines.SpitfireHigh" />
+    <Reference Include="UnityEngine.AudioModule"><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UnityWebRequestModule"><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UnityWebRequestAudioModule"><Private>false</Private></Reference>
+    <EmbeddedResource Include="Assets/Audio/*.ogg" LogicalName="RunwaySkylines.Audio.%(Filename)%(Extension)" />
     <Reference Include="UnityEngine.ImageConversionModule"><Private>false</Private></Reference>
     <Reference Include="Unity.InputSystem"><Private>false</Private></Reference>
     <Reference Include="Unity.Mathematics"><Private>false</Private></Reference>

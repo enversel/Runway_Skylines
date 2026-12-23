@@ -83,6 +83,36 @@ internal static class Program
         Check(pilot.Throttle > 1f && pilot.Throttle < 1.10f, "boost recovers when looking without W");
     }
 
+    private static void AudioMix()
+    {
+        var idle = FlightAudioMix.Resolve(0, 0, true, true);
+        Check(idle.Low == 1 && idle.Mid == 0 && idle.High == 0 && idle.Roll == 0,
+            "audio idle only; stationary wheels silent");
+        var mid = FlightAudioMix.Resolve(.55f, 12, true, true);
+        Check(mid.Mid > .99f && mid.Roll > 0, "audio mid power and rolling");
+        var full = FlightAudioMix.Resolve(1.10f, 45, false, true);
+        Check(full.High == 1 && full.Low == 0 && full.Mid == 0 && full.Roll == 0,
+            "audio high power; no ground roll airborne");
+        bool bounded = true;
+        for (int i = 0; i <= 110; i++)
+        {
+            var m = FlightAudioMix.Resolve(i / 100f, 30, true, true);
+            bounded &= m.Low >= 0 && m.Mid >= 0 && m.High >= 0 &&
+                Abs(m.Low + m.Mid + m.High - 1) < .0001f;
+        }
+        Check(bounded, "audio crossfade weights sum to one");
+        Check(FlightAudioMix.Resolve(.3f, 30, true, false).Roll == 0,
+            "audio ground roll requires deployed gear");
+        Check(FlightAudioMix.Touchdown(false, true, true, false) &&
+            !FlightAudioMix.Touchdown(true, true, true, false) &&
+            !FlightAudioMix.Touchdown(false, true, false, false) &&
+            !FlightAudioMix.Touchdown(false, true, true, true),
+            "audio touchdown occurs once on a successful contact");
+        float followed = FlightAudioMix.Follow(0, 1, .1f);
+        Check(followed > 0 && followed < 1 && FlightAudioMix.Follow(0, 1, 0) == 0,
+            "audio gain rises smoothly");
+    }
+
     private static void ControlsAndCamera()
     {
         var session = new FlightSession(Vector3.Zero, 0);
@@ -215,6 +245,7 @@ internal static class Program
         CheckAircraft();
         Placement();
         ThrottleControls();
+        AudioMix();
         ControlsAndCamera();
         Aerodynamics();
         var clean = Liftoff(0, false);

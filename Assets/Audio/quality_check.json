@@ -1,0 +1,56 @@
+{
+  "spitfire_engine_start": {
+    "duration_seconds": 4.85,
+    "rms_dbfs": -20.18,
+    "peak_dbfs": -7.98,
+    "seam_max": 0.000115,
+    "p999_sample_delta": 0.123348,
+    "wav_samples": 232800,
+    "decoded_ogg_samples": 232800
+  },
+  "spitfire_engine_low_loop": {
+    "duration_seconds": 14.973,
+    "rms_dbfs": -21.78,
+    "peak_dbfs": -11.63,
+    "seam_max": 0.00765,
+    "p999_sample_delta": 0.065121,
+    "wav_samples": 718707,
+    "decoded_ogg_samples": 718707
+  },
+  "spitfire_engine_mid_loop": {
+    "duration_seconds": 15.778,
+    "rms_dbfs": -16.18,
+    "peak_dbfs": -5.75,
+    "seam_max": 0.003686,
+    "p999_sample_delta": 0.155908,
+    "wav_samples": 757324,
+    "decoded_ogg_samples": 757324
+  },
+  "spitfire_engine_high_loop": {
+    "duration_seconds": 27.468,
+    "rms_dbfs": -14.18,
+    "peak_dbfs": -4.39,
+    "seam_max": 0.004149,
+    "p999_sample_delta": 0.205392,
+    "wav_samples": 1318480,
+    "decoded_ogg_samples": 1318480
+  },
+  "spitfire_gear_roll_loop": {
+    "duration_seconds": 23.2,
+    "rms_dbfs": -25.0,
+    "peak_dbfs": -5.31,
+    "seam_max": 0.001633,
+    "p999_sample_delta": 0.008405,
+    "wav_samples": 1113600,
+    "decoded_ogg_samples": 1113600
+  },
+  "spitfire_gear_touchdown": {
+    "duration_seconds": 2.4,
+    "rms_dbfs": -18.0,
+    "peak_dbfs": -3.81,
+    "seam_max": 2.2e-05,
+    "p999_sample_delta": 0.020527,
+    "wav_samples": 115200,
+    "decoded_ogg_samples": 115200
+  }
+}

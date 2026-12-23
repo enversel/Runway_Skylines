@@ -39,3 +39,7 @@ Cities: Skylines II에서 직접 만든 도시를 비행하는 PC용 코드 모�
 - [빌드와 테스트](BUILD.md) · [기획안](PLAN.md) · [개발 체크리스트](TODO.md)
 - 미리보기 모델과 텍스처는 `Assets/Spitfire.bytes`, 비행 모델은 `Assets/SpitfireHigh.bytes`에 내장됩니다. 빌드에 Blender나 Python이 필요하지 않습니다. 미리보기 원본을 수정한 경우 `python Assets/pack_spitfire.py Spitfire_MkIa_LOD2_GearDown.glb`로 다시 변환합니다. 고해상도 모델은 Blender와 Pillow를 사용해 `blender -b Spitfire_MkIa_Master.blend --disable-autoexec --python Assets/pack_spitfire_high.py -- Assets/SpitfireHigh.bytes`로 다시 변환합니다.
 - Proposed code license: GPL-3.0 (finalize before distribution).
+
+## Flight audio V2
+
+CC0 기반 현장 녹음으로 만든 저·중·고출력 엔진, 엔진 시작, 지상 활주 및 접지 효과음이 내장됩니다. 실제 녹음의 출처와 편집 내역은 [Assets/Audio/README.md](Assets/Audio/README.md)에서 확인할 수 있습니다. 격발음은 변경하지 않았습니다. 실게임 청감과 오디오 디코딩은 별도 검증 대상입니다.
