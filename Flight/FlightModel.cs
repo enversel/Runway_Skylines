@@ -65,11 +65,15 @@ namespace RunwaySkylines.Flight
         private void Steer(Controls pilot, float pressure, float dt)
         {
             float authority = Limit(pressure / 1600f, 0, 1);
-            float pitch = pilot.Pitch != 0 ? pilot.Pitch : pilot.Aim.Y;
-            float yaw = pilot.Yaw != 0 ? pilot.Yaw : pilot.Aim.X * .28f;
+            var aim = pilot.Target;
+            aim.Track(this, pilot.Yaw != 0, pilot.Pitch != 0);
+            float pitch = pilot.Pitch;
+            float yaw = pilot.Yaw;
             if (Grounded)
             {
-                float steering = pilot.Yaw != 0 ? pilot.Yaw : pilot.Aim.X;
+                float steering = yaw != 0 ? yaw : Limit(aim.Turn * 5, -1, 1);
+                if (aim.Active && pitch == 0)
+                    pitch = Limit((_groundPitch + aim.Climb) / (16 * Rad), 0, 1);
                 _heading += steering * Min(Speed * .045f, .47f) * dt;
                 float requested = Limit(16 * pitch * Min(1, pressure / 850f), 0, 13.8f) * Rad;
                 _groundPitch += (requested - _groundPitch) * (1 - (float)Exp(-5 * dt));
@@ -78,12 +82,25 @@ namespace RunwaySkylines.Flight
                 return;
             }
 
-            // Mouse X requests bank, which tilts lift into the turn. Keyboard overrides each axis.
-            float bankError = pilot.Aim.X * 65 * Rad - Bank;
-            float roll = pilot.Roll != 0 ? pilot.Roll : Limit(bankError * 1.65f, -1, 1);
+            // Coordinate a turn with banked lift. Start rolling out before the nose
+            // reaches the target, and reserve enough lift for recovery near stall.
+            float bank = Bank;
+            float weight = Mass * Gravity;
+            float available = pressure * WingArea * PeakLift(pilot.Flaps) / weight;
+            float bankLimit = Min(72 * Rad, (float)Acos(1 / Max(1.02f, available * .87f)));
+            float turnRate = aim.Turn * 1.25f;
+            float requestedBank = Limit((float)Atan(turnRate * Speed / Gravity), -bankLimit, bankLimit);
+            float bankError = requestedBank - bank;
+            float roll = pilot.Roll != 0 ? pilot.Roll : Limit(bankError * 1.95f, -1, 1);
+            float upright = Max(.31f, (float)Cos(bank));
+            // The rudder points down in a steep bank. Blend out yaw assistance
+            // and retain positive lift when turning toward a lower target.
+            if (yaw == 0) yaw = Limit(aim.Turn * .85f, -.25f, .25f) * upright;
+            if (pitch == 0 && aim.Active)
+                pitch = Limit(aim.Climb * 5.5f, -upright * upright, 1);
             float alpha = (float)Atan2(-Vector3.Dot(Velocity, Up), Vector3.Dot(Velocity, Forward));
             float slip = (float)Atan2(Vector3.Dot(Velocity, Right), Max(1, Vector3.Dot(Velocity, Forward)));
-            float load = 1 / Max(.5f, (float)Cos(Bank));
+            float load = 1 / upright;
             float trim = (Mass * Gravity * load / Max(1, pressure * WingArea) - BaseLift(pilot.Flaps)) / 5.1f;
             // The instructor trims for level flight, with a nose drop below flying speed.
             trim = Limit(trim, -.06f, .19f);
@@ -158,6 +175,7 @@ namespace RunwaySkylines.Flight
                 Velocity = Crashed ? Vector3.Zero : new Vector3(Velocity.X, 0, Velocity.Z);
             }
             Position = next;
+            pilot.Target.Track(this, pilot.Yaw != 0, pilot.Pitch != 0);
         }
     }
 }

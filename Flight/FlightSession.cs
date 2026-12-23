@@ -9,13 +9,15 @@ namespace RunwaySkylines.Flight
     public struct PilotInput
     {
         public Vector2 Mouse;
+        public float Aspect;
         public float Yaw, Pitch, Roll, Power;
         public bool ToggleFlaps, ToggleGear, Fire, Look, ChangeView;
     }
 
     public sealed class Controls
     {
-        public Vector2 Aim { get; private set; }
+        internal MouseAim Target { get; } = new MouseAim();
+        public Vector2 Aim => Target.Cursor;
         public Vector2 LookAngles { get; private set; }
         public float Throttle { get; private set; }
         public bool Flaps { get; private set; }
@@ -36,17 +38,13 @@ namespace RunwaySkylines.Flight
             {
                 LookAngles = Vector2.Clamp(LookAngles + input.Mouse * 3.2f,
                     new Vector2(-(float)PI, -1.48f), new Vector2((float)PI, 1.48f));
-                Aim = Vector2.Zero;
+                Target.Reset();
                 Yaw = Pitch = Roll = 0;
                 Brake = Firing = false;
                 return;
             }
             LookAngles = Vector2.Zero;
-            if (!leavingLook)
-            {
-                Aim += input.Mouse * 4;
-                if (Aim.LengthSquared() > 1) Aim = Vector2.Normalize(Aim);
-            }
+            if (!leavingLook) Target.Move(input.Mouse, input.Aspect);
             if (input.ChangeView) ThirdPerson = !ThirdPerson;
             Yaw = input.Yaw;
             Pitch = input.Pitch;
@@ -70,7 +68,6 @@ namespace RunwaySkylines.Flight
                 if (power <= 0) RecoverThrottle();
                 return;
             }
-            Aim *= (float)Exp(-2.2f * FlightModel.StepSeconds);
             if (power == 0) RecoverThrottle();
             else Throttle = Limit(Throttle + power * .55f * FlightModel.StepSeconds, 0, 1.10f);
             Brake = power < 0 && Throttle == 0;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using UnityEngine;
+using UnityEngine.Rendering;
 using Object = UnityEngine.Object;
 
 namespace RunwaySkylines
@@ -13,7 +14,8 @@ namespace RunwaySkylines
         private const int Segments = 48;
         private readonly List<Object> _owned = new List<Object>();
         private readonly Vector3[] _strip = new Vector3[(Segments + 1) * 4];
-        private GameObject _body, _path;
+        private GameObject _body, _path, _propeller, _left, _right;
+        private MeshRenderer[] _previewRenderers;
         private GameObject _highBody, _highPropeller, _highLeft, _highRight;
         private Mesh _outline;
 
@@ -32,20 +34,21 @@ namespace RunwaySkylines
             return Own(new Material(shader));
         }
 
-        private GameObject MakeObject(string name, Mesh mesh, Material material)
+        private GameObject MakeObject(string name, Mesh mesh, Material material, bool opaque)
         {
             var item = Own(new GameObject("RunwaySkylines." + name));
             item.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = item.AddComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.shadowCastingMode = opaque ? ShadowCastingMode.On : ShadowCastingMode.Off;
+            renderer.receiveShadows = opaque;
             return item;
         }
 
         private static Vector3 ReadVector(BinaryReader reader) =>
             new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
 
-        private GameObject ReadPart(BinaryReader reader, string name, Material paint, GameObject parent = null, bool wideIndices = false)
+        private GameObject ReadPart(BinaryReader reader, string name, Material paint, GameObject parent = null, bool wideIndices = false, bool opaque = true)
         {
             var offset = ReadVector(reader);
             var vertices = new Vector3[reader.ReadInt32()];
@@ -68,7 +71,7 @@ namespace RunwaySkylines
             mesh.uv = uv;
             mesh.triangles = indices;
             mesh.RecalculateTangents();
-            var item = MakeObject(name, mesh, paint);
+            var item = MakeObject(name, mesh, paint, opaque);
             if (parent != null) item.transform.SetParent(parent.transform, false);
             item.transform.localPosition = offset;
             return item;
@@ -84,12 +87,13 @@ namespace RunwaySkylines
                 var texture = Own(new Texture2D(2, 2, TextureFormat.RGBA32, true));
                 if (!ImageConversion.LoadImage(texture, reader.ReadBytes(reader.ReadInt32()), true))
                     throw new InvalidDataException("Spitfire texture");
-                paint.SetTexture(paint.HasProperty("_BaseColorMap") ? "_BaseColorMap" : "_MainTex", texture);
+                AircraftMaterials.Paint(paint, texture);
                 _body = ReadPart(reader, "Spitfire", paint);
-                ReadPart(reader, "Propeller", paint, _body);
-                ReadPart(reader, "Gear_L", paint, _body);
-                ReadPart(reader, "Gear_R", paint, _body);
+                _propeller = ReadPart(reader, "Propeller", paint, _body);
+                _left = ReadPart(reader, "Gear_L", paint, _body);
+                _right = ReadPart(reader, "Gear_R", paint, _body);
             }
+            _previewRenderers = _body.GetComponentsInChildren<MeshRenderer>();
             _body.SetActive(false);
             var yellow = CreateMaterial(false);
             yellow.SetColor(yellow.HasProperty("_UnlitColor") ? "_UnlitColor" :
@@ -111,8 +115,22 @@ namespace RunwaySkylines
             Quad(1, 2, 6, 5);
             Quad(end-3, end-2, end+2, end+1);
             _outline.triangles = faces.ToArray();
-            _path = MakeObject("Guide", _outline, yellow);
+            _path = MakeObject("Guide", _outline, yellow, false);
             _path.SetActive(false);
+        }
+
+        private Texture2D ReadTexture(BinaryReader reader, string name, bool linear)
+        {
+            var texture = Own(new Texture2D(2, 2, TextureFormat.RGBA32, true, linear));
+            texture.name = "RunwaySkylines." + name;
+            texture.ignoreMipmapLimit = true;
+            if (!ImageConversion.LoadImage(texture, reader.ReadBytes(reader.ReadInt32()), true))
+                throw new InvalidDataException(name);
+            texture.filterMode = FilterMode.Trilinear;
+            texture.anisoLevel = 8;
+            texture.mipMapBias = -.35f;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            return texture;
         }
 
         // Build the player-detail model only when first needed; retain it for the
@@ -127,34 +145,31 @@ namespace RunwaySkylines
                 using (var compressed = new GZipStream(stream, CompressionMode.Decompress))
                 using (var reader = new BinaryReader(compressed))
                 {
-                    if (reader.ReadUInt32() != 0x324D5352) throw new InvalidDataException("Player aircraft format");
-                    // The player's atlas is the only texture that bypasses the
-                    // global mipmap limit. Keep mipmaps for anti-aliasing.
-                    var texture = Own(new Texture2D(2, 2, TextureFormat.RGBA32, true));
-                    texture.name = "RunwaySkylines.PlayerSpitfireAtlas";
-                    texture.ignoreMipmapLimit = true;
-                    if (!ImageConversion.LoadImage(texture, reader.ReadBytes(reader.ReadInt32()), true))
-                        throw new InvalidDataException("Player aircraft texture");
-                    texture.filterMode = FilterMode.Trilinear;
-                    texture.anisoLevel = 8;
-                    texture.mipMapBias = -.35f;
-                    texture.wrapMode = TextureWrapMode.Clamp;
-                    paint.SetTexture(paint.HasProperty("_BaseColorMap") ? "_BaseColorMap" : "_MainTex", texture);
+                    if (reader.ReadUInt32() != 0x334D5352) throw new InvalidDataException("Player aircraft format");
+                    var texture = ReadTexture(reader, "PlayerSpitfireAtlas", false);
+                    var mask = ReadTexture(reader, "PlayerSpitfireMask", true);
+                    AircraftMaterials.Paint(paint, texture, mask);
                     _highBody = ReadPart(reader, "PlayerSpitfire", paint, null, true);
                     _highBody.SetActive(false);
                     _highPropeller = ReadPart(reader, "PlayerPropeller", paint, _highBody, true);
                     _highLeft = ReadPart(reader, "PlayerGear_L", paint, _highBody, true);
                     _highRight = ReadPart(reader, "PlayerGear_R", paint, _highBody, true);
+                    var glassShader = Shader.Find("HDRP/Lit") ?? Shader.Find("HDRP/Unlit");
+                    var glass = glassShader != null ? Own(new Material(glassShader)) : null;
+                    if (glass != null) AircraftMaterials.Glass(glass);
+                    var canopy = ReadPart(reader, "Canopy", glass, _highBody, true, false);
+                    if (glass == null) canopy.SetActive(false);
                     int vertices = 0;
                     uint indices = 0;
-                    foreach (var part in new[] { _highBody, _highPropeller, _highLeft, _highRight })
+                    foreach (var part in new[] { _highBody, _highPropeller, _highLeft, _highRight, canopy })
                     {
                         var mesh = part.GetComponent<MeshFilter>().sharedMesh;
                         vertices += mesh.vertexCount;
                         indices += mesh.GetIndexCount(0);
                     }
-                    Mod.Log.Info($"Player aircraft RSM2: {vertices} vertices, {indices / 3} triangles (gear included), " +
-                        $"atlas {texture.width}x{texture.height}, ignoreMipmapLimit={texture.ignoreMipmapLimit}.");
+                    Mod.Log.Info($"Player aircraft RSM3: {vertices} vertices, {indices / 3} triangles (gear included), " +
+                        $"atlas {texture.width}x{texture.height}, mask {mask.width}x{mask.height}, " +
+                        $"paint={paint.shader.name}, shadowPass={paint.FindPass("ShadowCaster") >= 0}, glass={glassShader?.name ?? "unavailable"}.");
                 }
             }
         }
@@ -162,6 +177,12 @@ namespace RunwaySkylines
         public void Preview(Vector3 location, float heading, Func<float, float, float> height)
         {
             if (_highBody != null) _highBody.SetActive(false);
+            if (_previewRenderers[0].shadowCastingMode != ShadowCastingMode.On)
+            {
+                foreach (var renderer in _previewRenderers) renderer.shadowCastingMode = ShadowCastingMode.On;
+                _left.SetActive(true);
+                _right.SetActive(true);
+            }
             _body.SetActive(true);
             _path.SetActive(true);
             var rotation = Quaternion.Euler(0, heading, 0);
@@ -192,18 +213,21 @@ namespace RunwaySkylines
         public void Follow(Vector3 position, Quaternion rotation, bool visible, bool gearDown, float throttle)
         {
             _path.SetActive(false);
-            _body.SetActive(false);
-            if (!visible)
-            {
-                if (_highBody != null) _highBody.SetActive(false);
-                return;
-            }
-            LoadHighDetail();
-            _highBody.transform.SetPositionAndRotation(position, rotation);
-            _highBody.SetActive(true);
-            _highLeft.SetActive(gearDown);
-            _highRight.SetActive(gearDown);
-            _highPropeller.transform.Rotate(0, 0, (300 + 3000 * throttle) * Time.unscaledDeltaTime);
+            // Keep the lightweight silhouette in the shadow map in first person.
+            // No player geometry is drawn around the HUD camera.
+            if (!visible && _previewRenderers[0].shadowCastingMode != ShadowCastingMode.ShadowsOnly)
+                foreach (var renderer in _previewRenderers) renderer.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            if (visible) LoadHighDetail();
+            _body.SetActive(!visible);
+            if (_highBody != null) _highBody.SetActive(visible);
+            var body = visible ? _highBody : _body;
+            body.transform.SetPositionAndRotation(position, rotation);
+            var left = visible ? _highLeft : _left;
+            var right = visible ? _highRight : _right;
+            var propeller = visible ? _highPropeller : _propeller;
+            left.SetActive(gearDown);
+            right.SetActive(gearDown);
+            propeller.transform.Rotate(0, 0, (300 + 3000 * throttle) * Time.unscaledDeltaTime);
         }
 
         public void Dispose()

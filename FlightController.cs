@@ -159,6 +159,7 @@ namespace RunwaySkylines
             var delta = mouse.delta.ReadValue() / Mathf.Max(1, Screen.height);
             var flightKb = im != null && !im.hasInputFieldFocus ? kb : null;
             var input = new PilotInput {
+                Aspect = (float)Screen.width / Mathf.Max(1, Screen.height),
                 Mouse = _armed ? new System.Numerics.Vector2(delta.x, delta.y) : default,
                 Pitch = Axis(Setting.Pressed(flightKb, FlightKey.PitchDown), Setting.Pressed(flightKb, FlightKey.PitchUp)),
                 Yaw = Axis(Setting.Pressed(flightKb, FlightKey.YawLeft), Setting.Pressed(flightKb, FlightKey.YawRight)),

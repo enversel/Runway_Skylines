@@ -1,5 +1,8 @@
 using System;
 using System.Linq;
+using System.Buffers.Binary;
+using System.IO;
+using System.IO.Compression;
 using System.Numerics;
 using RunwaySkylines.Flight;
 using static System.MathF;
@@ -126,8 +129,11 @@ internal static class Program
         Check(!pilot.ThirdPerson && pilot.GearDown && !pilot.Flaps, "F/L/P reversible");
         session.Advance(.01f, new PilotInput { Mouse = new Vector2(.8f,.4f) }, Flat);
         Check(pilot.Aim.X > 0 && pilot.Aim.Y > 0 && pilot.Aim.Length() <= 1, "bounded mouse direction");
+        var held = pilot.Aim;
+        for (int i = 0; i < 50; i++) session.Advance(.1f, default, Flat);
+        Check(Vector2.Distance(held, pilot.Aim) < .0001f, "stationary nose keeps mouse destination for five seconds");
         for (int i = 0; i < 30; i++) session.Advance(.1f, new PilotInput { Power = 1 }, Flat);
-        Check(pilot.Aim.Length() < .002f && pilot.Throttle == 1.10f, "centering and 110% WEP cap");
+        Check(pilot.Aim.Length() > .5f && pilot.Throttle == 1.10f, "pending turn persists during acceleration at 110% WEP");
         session.Advance(.1f, new PilotInput {
             Look = true, Mouse = new Vector2(.2f,.1f), Power = -1, Yaw = 1, Pitch = -1,
             Roll = 1, Fire = true, ToggleGear = true, ToggleFlaps = true, ChangeView = true
@@ -147,6 +153,42 @@ internal static class Program
         fast.Advance(.003f, new PilotInput { Fire = true }, Flat);
         fast.Advance(.006f, default, Flat);
         Check(fast.Bursts == 1, "short click between fixed steps");
+    }
+
+    private static void MouseGuidance()
+    {
+        foreach (int sign in new[] { -1, 1 })
+        {
+            // Cross the +/- pi seam. Issue a single diagonal command, then release.
+            float start = sign * (PI - .08f);
+            var plane = new FlightModel(Vector3.Zero, start, 90, 800);
+            var controls = new Controls();
+            controls.Sample(new PilotInput { Mouse = new Vector2(sign * .28f, .13f), ToggleGear = true });
+            var target = Vector3.Transform(Vector3.UnitZ, Quaternion.CreateFromYawPitchRoll(
+                start + sign * .42f, -.195f, 0));
+            for (int i = 0; i < 720; i++)
+            {
+                if (i > 0) controls.Sample(default);
+                controls.Tick(1);
+                plane.Step(controls, Flat);
+                if (i == 119)
+                    Check(sign * plane.Bank > 55 * PI / 180 && controls.Aim.Length() > .25f &&
+                        sign * controls.Target.Turn > .1f, "bank into held target across heading seam " + sign);
+            }
+            Check(Vector3.Distance(plane.Forward, target) < .01f && controls.Aim.Length() < .02f &&
+                Abs(plane.Bank) < .03f, "capture elevation and heading and level wings " + sign);
+            controls.Sample(new PilotInput { Yaw = sign, Pitch = -1 });
+            for (int i = 0; i < 40; i++) plane.Step(controls, Flat);
+            Check(controls.Aim.Length() < .001f, "manual pitch and yaw rebase the previous destination " + sign);
+        }
+
+        var slow = Fly(new PilotInput { Mouse = new Vector2(.4f, 0) }, 100, speed: 39);
+        Check(Abs(slow.Bank) < .5f, "bank limited near stall");
+        var taxi = new FlightSession(Vector3.Zero, 0);
+        taxi.Advance(.003f, new PilotInput { Mouse = new Vector2(.12f, 0) }, Flat);
+        for (int i = 0; i < 60; i++) taxi.Advance(.1f, new PilotInput { Power = 1 }, Flat);
+        Check(Abs(Atan2(taxi.Plane.Forward.X, taxi.Plane.Forward.Z) - .18f) < .002f &&
+            taxi.Pilot.Aim.Length() < .005f, "mouse between physics ticks steers taxi to requested heading");
     }
 
     private static void Aerodynamics()
@@ -201,7 +243,8 @@ internal static class Program
         {
             s.Advance(1f/fps, new PilotInput {
                 Power = 1, Pitch = i < 18*fps ? 1 : 0, ToggleGear = i == 19*fps,
-                Roll = i >= 24*fps && i < 25*fps ? .45f : 0, Fire = i >= 31*fps
+                Roll = i >= 24*fps && i < 25*fps ? .45f : 0, Fire = i >= 31*fps,
+                Mouse = i == 28*fps ? new Vector2(.22f, .04f) : default
             }, Flat);
         }
         return s;
@@ -240,13 +283,57 @@ internal static class Program
             "airframe, propeller and gear dimensions, indices and nose alignment");
     }
 
+    private static void CheckPlayerAircraft()
+    {
+        using var stream = typeof(Program).Assembly.GetManifestResourceStream("RunwaySkylines.SpitfireHigh");
+        using var data = new GZipStream(stream, CompressionMode.Decompress);
+        using var reader = new BinaryReader(data);
+        Check(reader.ReadUInt32() == 0x334D5352, "player aircraft RSM3");
+        void CheckPng(int width, int height, byte colorType)
+        {
+            byte[] png = reader.ReadBytes(reader.ReadInt32());
+            Check(BinaryPrimitives.ReadUInt32BigEndian(png) == 0x89504e47 &&
+                BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16)) == width &&
+                BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20)) == height &&
+                png[24] == 8 && png[25] == colorType, $"player texture {width}x{height}, PNG type {colorType}");
+        }
+        CheckPng(4096, 3072, 2);
+        CheckPng(2048, 1536, 6);
+        int triangles = 0;
+        int[] expected = { 122468, 9924, 17660, 17660, 1927 };
+        for (int part = 0; part < expected.Length; part++)
+        {
+            reader.ReadBytes(12);
+            int vertices = reader.ReadInt32(), indices = reader.ReadInt32();
+            triangles += indices / 3;
+            bool valid = vertices > 0 && indices == expected[part] * 3;
+            for (int j = 0; j < vertices; j++)
+            {
+                var point = new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+                reader.ReadBytes(12);
+                var uv = new Vector2(reader.ReadSingle(), reader.ReadSingle());
+                if (part == 2 || part == 3)
+                    valid &= Abs(point.X) > .4f && Abs(point.X) < 1f && Abs(point.Z) < 1f && point.Y < -.3f;
+                // Acrylic occupies a single plain material swatch, separate from the frame.
+                bool acrylic = uv == new Vector2(.765625f, .3125f);
+                valid &= acrylic == (part == 4);
+                if (acrylic) valid &= Abs(point.X) < .36f && point.Y > .20f && point.Z < -.56f && point.Z >= -2.01f;
+            }
+            for (int j = 0; j < indices; j++) valid &= reader.ReadUInt32() < vertices;
+            Check(valid, $"player mesh {part} indices, gear placement and glazing separation");
+        }
+        Check(triangles == 169639 && data.ReadByte() == -1, "complete player geometry with gear and canopy");
+    }
+
     public static void Main()
     {
         CheckAircraft();
+        CheckPlayerAircraft();
         Placement();
         ThrottleControls();
         AudioMix();
         ControlsAndCamera();
+        MouseGuidance();
         Aerodynamics();
         var clean = Liftoff(0, false);
         Check(Liftoff(0, true) < clean && Liftoff(2000, false) > clean, "flap and density shift rotation speed");

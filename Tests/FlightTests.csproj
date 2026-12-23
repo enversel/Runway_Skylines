@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="../Assets/Spitfire.bytes" LogicalName="RunwaySkylines.Spitfire" />
+    <EmbeddedResource Include="../Assets/SpitfireHigh.bytes" LogicalName="RunwaySkylines.SpitfireHigh" />
     <Compile Include="../Flight/*.cs" />
   </ItemGroup>
 </Project>
