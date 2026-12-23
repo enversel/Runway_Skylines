@@ -140,7 +140,7 @@ internal static class Program
         }, Flat);
         Check(pilot.LookAngles.Length() > .5f && pilot.Aim == Vector2.Zero && pilot.Throttle < 1.1f && pilot.Throttle > 1f &&
             !pilot.GearDown && pilot.Flaps && !pilot.ThirdPerson && session.Bursts == 0 &&
-            pilot.Yaw == 0 && pilot.Roll == 0 && pilot.Pitch == 0, "free look locks steering but permits ordinary non-steering controls");
+            pilot.Yaw == 1 && pilot.Roll == 1 && pilot.Pitch == -1, "free look ignores mouse steering and permits manual axes and other controls");
         session.Advance(.02f, new PilotInput { Mouse = Vector2.One, ToggleGear = true, ToggleFlaps = true, ChangeView = true }, Flat);
         Check(pilot.LookAngles == Vector2.Zero && pilot.Aim == Vector2.Zero, "no release jump");
         for (int i = 0; i < 60; i++) session.Advance(.1f, new PilotInput { Power = -1 }, Flat);
@@ -381,6 +381,64 @@ internal static class Program
         Check(triangles == 172459 && data.ReadByte() == -1, "complete player geometry with gear and canopy");
     }
 
+    private static void CheckWingVisuals()
+    {
+        using var stream = typeof(Program).Assembly.GetManifestResourceStream("RunwaySkylines.SpitfireHigh");
+        using var data = new GZipStream(stream, CompressionMode.Decompress);
+        using var reader = new BinaryReader(data);
+        Check(reader.ReadUInt32() == 0x344D5352, "wing extraction operates on approved RSM4");
+        reader.ReadBytes(reader.ReadInt32()); reader.ReadBytes(reader.ReadInt32());
+        Vector3 ReadVector() => new Vector3(reader.ReadSingle(), reader.ReadSingle(), reader.ReadSingle());
+        ReadVector(); // body local origin
+        var vertices = new WingVisual.Vertex[reader.ReadInt32()];
+        var indices = new int[reader.ReadInt32()];
+        for (int i=0; i<vertices.Length; ++i)
+            vertices[i] = new WingVisual.Vertex(ReadVector(), ReadVector(),
+                new Vector2(reader.ReadSingle(), reader.ReadSingle()));
+        for (int i=0; i<indices.Length; ++i) indices[i]=reader.ReadInt32();
+        var parts = WingVisual.Split(vertices,indices);
+        double Area(System.Collections.Generic.IReadOnlyList<WingVisual.Vertex> v,
+            System.Collections.Generic.IReadOnlyList<int> ix)
+        {
+            double area=0;
+            for(int k=0;k<ix.Count;k+=3)
+                area+=Vector3.Cross(v[ix[k+1]].Position-v[ix[k]].Position,
+                    v[ix[k+2]].Position-v[ix[k]].Position).Length()*.5;
+            return area;
+        }
+        var left=parts.Positive; var right=parts.Negative;
+        double original=Area(vertices,indices);
+        double combined=Area(parts.Body.Vertices,parts.Body.Indices)+
+            Area(left.Vertices,left.Indices)+Area(right.Vertices,right.Indices);
+        Check(Abs((float)(original-combined)) < .001f,
+            "wing panel partition preserves neutral skin area without overlay");
+        Check(left.Indices.Count>1000 && right.Indices.Count>1000 &&
+              Abs((float)(Area(left.Vertices,left.Indices)-Area(right.Vertices,right.Indices))) < .001f,
+            "left/right movable skin panels symmetric");
+        Check(left.Vertices.All(v => v.Position.X>=WingVisual.Inner-.0001f && v.Position.X<=WingVisual.Outer+.0001f) &&
+              right.Vertices.All(v => -v.Position.X>=WingVisual.Inner-.0001f && -v.Position.X<=WingVisual.Outer+.0001f) &&
+              left.Vertices.All(v => v.UV.X<.25f && v.UV.Y>0 && v.UV.Y<2f/3) &&
+              right.Vertices.All(v => v.UV.X>.25f && v.UV.X<.5f && v.UV.Y>0 && v.UV.Y<2f/3),
+            "wing extraction retains only original painted wing skin and UVs");
+        Check(left.Vertices.Any(v => v.Normal.Y>.3f) && left.Vertices.Any(v => v.Normal.Y<-.3f) &&
+              right.Vertices.Any(v => v.Normal.Y>.3f) && right.Vertices.Any(v => v.Normal.Y<-.3f),
+            "both surfaces of each main wing panel move together");
+        var a=left.Vertices.OrderBy(v=>v.Position.Z).First().Position;
+        var b=new Vector3(-a.X,a.Y,a.Z);
+        Vector3 Move(Vector3 p,int side,float degrees)
+        {
+            Vector3 pivot=WingVisual.Hinge(side);
+            return pivot+Vector3.Transform(p-pivot,Quaternion.CreateFromAxisAngle(WingVisual.Axis(side),degrees*PI/180));
+        }
+        Check(Vector3.Distance(Move(a,1,0),a)<.000001f && Vector3.Distance(Move(b,-1,0),b)<.000001f &&
+            Move(a,1,22).Y>a.Y+.05f && Move(b,-1,22).Y<b.Y-.05f,
+            "visual hinges preserve neutral pose and deflect opposed");
+        Check(Fly(new PilotInput{Roll=1},12).Motion.Aileron>5 &&
+            Fly(new PilotInput{Roll=-1},12).Motion.Aileron<-5,
+            "existing fictional game roll animates ailerons in both directions");
+        Console.WriteLine($"Wing visual geometry: {left.Indices.Count/3}/{right.Indices.Count/3} panel triangles, neutral area delta {combined-original:F6}.");
+    }
+
     private static void ArcadeTurnBoost()
     {
         // Isolate the fictional game's optional presentation tuning from bank/steering.
@@ -596,7 +654,7 @@ internal static class Program
         pilot.Sample(new PilotInput { Look = look.Sample(true, true), Mouse = Vector2.One,
             Pitch = 1, Yaw = -1, Roll = 1, ToggleGear = true, ToggleFlaps = true, ChangeView = true });
         Check(pilot.Looking && pilot.LookAngles.Length() > 0 && pilot.Aim == Vector2.Zero &&
-            pilot.Pitch == 0 && pilot.Yaw == 0 && pilot.Roll == 0, "C look neutralizes steering and drops pending target");
+            pilot.Pitch == 1 && pilot.Yaw == -1 && pilot.Roll == 1, "C look drops pending mouse target while keeping manual axes");
         Check(!pilot.GearDown && pilot.Flaps && !pilot.ThirdPerson, "C permits gear/flaps/view");
         for (int i = 0; i < 240; i++) pilot.Tick(1);
         Check(pilot.Throttle == 1.10f, "C permits power increase and boost");
@@ -604,9 +662,11 @@ internal static class Program
         Check(pilot.Throttle < 1.10f && pilot.Throttle > 1f, "C permits boost recovery");
         for (int i = 0; i < 240; i++) pilot.Tick(-1);
         Check(pilot.Throttle == 0 && pilot.Brake, "C permits power decrease and ground brake");
-        pilot.Sample(new PilotInput { Look = look.Sample(false, false), Mouse = Vector2.One });
-        Check(!pilot.Looking && pilot.LookAngles == Vector2.Zero && pilot.Aim == Vector2.Zero,
-            "C release restores view without steering jump");
+        pilot.Sample(new PilotInput { Look = look.Sample(false, false), Mouse = Vector2.One,
+            Pitch = -1, Yaw = 1, Roll = -1 });
+        Check(!pilot.Looking && pilot.LookAngles == Vector2.Zero && pilot.Aim == Vector2.Zero &&
+            pilot.Pitch == -1 && pilot.Yaw == 1 && pilot.Roll == -1,
+            "C release drops mouse delta and preserves manual axes without a steering jump");
         pilot.Sample(new PilotInput { Mouse = new Vector2(.1f, 0), Aspect = 1 });
         pilot.Target.Track(plane, false, false);
         Check(pilot.Aim.X > 0, "mouse steering resumes on frame after C release");
@@ -617,6 +677,38 @@ internal static class Program
         pilot.Tick(1);
         Check(!pilot.Looking && pilot.Pitch == 1 && pilot.Yaw == -1 && pilot.Throttle > 0,
             "keyboard controls resume even while the previous look button state stays held");
+    }
+
+    private static void ManualAxesInLook()
+    {
+        // C's mouse motion should affect only the view. The aircraft follows
+        // the same manually commanded flight path as without free-look.
+        foreach (int sign in new[] { -1, 1 })
+        foreach (var axis in new[] { "pitch", "yaw", "roll" })
+        {
+            var manual = new PilotInput {
+                Pitch = axis == "pitch" ? sign : 0,
+                Yaw = axis == "yaw" ? sign : 0,
+                Roll = axis == "roll" ? sign : 0,
+            };
+            var regular = Fly(manual, 60);
+            var neutral = Fly(default, 60);
+            manual.Look = true;
+            manual.Mouse = new Vector2(.5f, .3f);
+            var looking = Fly(manual, 60);
+            Check(Vector3.Distance(regular.Position, looking.Position) < .0001f &&
+                Vector3.Distance(regular.Forward, looking.Forward) < .0001f &&
+                Vector3.Distance(regular.Up, looking.Up) < .0001f,
+                $"C and camera mouse motion preserve manual {axis} {sign}");
+            Check(Vector3.Distance(looking.Forward, neutral.Forward) > .001f ||
+                Vector3.Distance(looking.Up, neutral.Up) > .001f,
+                $"C manual {axis} {sign} changes aircraft attitude");
+        }
+        var idle = Fly(default, 60);
+        var cameraOnly = Fly(new PilotInput { Look = true, Mouse = new Vector2(.5f, .3f) }, 60);
+        Check(Vector3.Distance(idle.Position, cameraOnly.Position) < .0001f &&
+            Vector3.Distance(idle.Forward, cameraOnly.Forward) < .0001f,
+            "C camera movement alone cannot steer aircraft");
     }
 
     private static void MotionChecks()
@@ -771,8 +863,10 @@ internal static class Program
         BailoutChecks();
         MotionChecks();
         FocusLookChecks();
+        ManualAxesInLook();
         CheckAircraft();
         CheckPlayerAircraft();
+        CheckWingVisuals();
         Placement();
         ThrottleControls();
         AudioMix();

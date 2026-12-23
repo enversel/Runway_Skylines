@@ -439,7 +439,15 @@ namespace RunwaySkylines
                 var eye = head - orbit * Vector3.forward * _thirdPersonDistance;
                 eye.y = Mathf.Max(eye.y,
                     _roadDecks.Surfaces.HeightBelow(eye.x, eye.z, eye.y + .03f, _height) + 1.5f);
-                ApplyOwnedCameraPose(eye, Quaternion.LookRotation(head - eye, orbit * Vector3.up));
+                // The 12-degree offset keeps the airframe visible below the
+                // neutral chase view, but must not tilt the view axis itself.
+                // Normal chase looks parallel to the visible body's forward
+                // axis, even if terrain clearance has raised the camera.
+                // Only explicit C free-look rotates about the cockpit point.
+                var rotation = pilot.Looking
+                    ? Quaternion.LookRotation(head - eye, orbit * Vector3.up)
+                    : body;
+                ApplyOwnedCameraPose(eye, rotation);
             }
             else
             {

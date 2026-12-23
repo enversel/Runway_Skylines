@@ -17,7 +17,7 @@ namespace RunwaySkylines
         private readonly Vector3[] _strip = new Vector3[(Segments + 1) * 4];
         private GameObject _body, _path, _highBody;
         private Transform _spinner, _blades, _left, _right, _wheelL, _wheelR, _tail;
-        private Transform _elevator, _rudder, _flapL, _flapR;
+        private Transform _elevator, _rudder, _flapL, _flapR, _aileronL, _aileronR;
         private readonly Transform[] _needles = new Transform[5];
         private Material _blur;
         private GameObject _disc, _canopy;
@@ -155,6 +155,7 @@ namespace RunwaySkylines
                     AircraftMaterials.Paint(paint, texture, mask);
                     _highBody = ReadPart(reader, "PlayerSpitfire", paint, null, true);
                     _highBody.SetActive(false);
+                    SplitWingPanels(paint);
                     Transform Part(string name) => ReadPart(reader, name, paint, _highBody, true).transform;
                     _spinner = Part("Spinner");
                     _left = Part("StrutL");
@@ -202,6 +203,64 @@ namespace RunwaySkylines
                         $"renderingLayerMask=0x{renderer.renderingLayerMask:X}, sun={sunInfo}.");
                 }
             }
+        }
+
+        private static Vector3 UnityVector(System.Numerics.Vector3 v) => new Vector3(v.X, v.Y, v.Z);
+
+        private void SplitWingPanels(Material paint)
+        {
+            var filter = _highBody.GetComponent<MeshFilter>();
+            var original=filter.sharedMesh;
+            var position=original.vertices;
+            var normal=original.normals;
+            var uv=original.uv;
+            var raw=new WingVisual.Vertex[position.Length];
+            for (int i=0; i<raw.Length; ++i)
+                raw[i]=new WingVisual.Vertex(
+                    new System.Numerics.Vector3(position[i].x,position[i].y,position[i].z),
+                    new System.Numerics.Vector3(normal[i].x,normal[i].y,normal[i].z),
+                    new System.Numerics.Vector2(uv[i].x,uv[i].y));
+            var parts=WingVisual.Split(raw,original.triangles);
+            // Fail closed: keep the original complete art if the source atlas or
+            // geometry is ever replaced with an unexpected mesh.
+            if (parts.Positive.Indices.Count == 0 || parts.Negative.Indices.Count == 0)
+            {
+                Mod.Log.Info("Aileron visual partition skipped: no matching wing panels.");
+                return;
+            }
+            Mesh Build(string name, WingVisual.Part part, Vector3 offset)
+            {
+                var mesh=Own(new Mesh { name=name });
+                if (part.Vertices.Count > ushort.MaxValue)
+                    mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+                var p=new Vector3[part.Vertices.Count];
+                var n=new Vector3[p.Length];
+                var t=new Vector2[p.Length];
+                for (int i=0; i<p.Length; ++i)
+                {
+                    var v=part.Vertices[i];
+                    p[i]=UnityVector(v.Position)-offset;
+                    n[i]=UnityVector(v.Normal);
+                    t[i]=new Vector2(v.UV.X,v.UV.Y);
+                }
+                mesh.vertices=p; mesh.normals=n; mesh.uv=t;
+                mesh.triangles=part.Indices.ToArray();
+                mesh.RecalculateTangents();
+                return mesh;
+            }
+            Transform Panel(string name, WingVisual.Part part, int side)
+            {
+                var hinge=UnityVector(WingVisual.Hinge(side));
+                var item=MakeObject(name,Build(name,part,hinge),paint,true);
+                item.transform.SetParent(_highBody.transform,false);
+                item.transform.localPosition=hinge;
+                return item.transform;
+            }
+            filter.sharedMesh=Build("PlayerSpitfireFixed",parts.Body,Vector3.zero);
+            _aileronL=Panel("AileronL",parts.Positive,1);
+            _aileronR=Panel("AileronR",parts.Negative,-1);
+            Mod.Log.Info($"Aileron visual panels: {_aileronL.name} {parts.Positive.Indices.Count/3} triangles, " +
+                $"{_aileronR.name} {parts.Negative.Indices.Count/3} triangles; original RSM4 artwork retained.");
         }
 
         public void Preview(Vector3 location, float heading, Func<float, float, float> height)
@@ -322,6 +381,11 @@ namespace RunwaySkylines
             _tail.localRotation = Quaternion.Euler(m.TailWheel, 0, 0);
             _elevator.localRotation = Quaternion.Euler(m.Elevator, 0, 0);
             _rudder.localRotation = Quaternion.Euler(0, m.Rudder, 0);
+            if (_aileronL != null && _aileronR != null)
+            {
+                _aileronL.localRotation = Quaternion.AngleAxis(m.Aileron, UnityVector(WingVisual.Axis(1)));
+                _aileronR.localRotation = Quaternion.AngleAxis(m.Aileron, UnityVector(WingVisual.Axis(-1)));
+            }
             float flap = Mathf.SmoothStep(0, -85, m.Flap);
             _flapL.localRotation = Quaternion.AngleAxis(flap, new Vector3(1, .123f, 0));
             _flapR.localRotation = Quaternion.AngleAxis(flap, new Vector3(1, -.123f, 0));

@@ -76,7 +76,7 @@ namespace RunwaySkylines.Flight
                 float steering = yaw != 0 ? yaw : Limit(aim.Turn * 5, -1, 1);
                 if (aim.Active && pitch == 0)
                     pitch = Limit((_groundPitch + aim.Climb) / (16 * Rad), 0, 1);
-                Motion.Tick(pilot, this, pitch, steering);
+                Motion.Tick(pilot, this, pitch, steering, pilot.Roll);
                 _heading += steering * Min(Speed * .045f, .47f) * dt;
                 float requested = Limit(16 * pitch * Min(1, pressure / 850f), 0, 13.8f) * Rad;
                 _groundPitch += (requested - _groundPitch) * (1 - (float)Exp(-5 * dt));
@@ -114,7 +114,7 @@ namespace RunwaySkylines.Flight
             float target = Limit(trim + pitch * pitchRange, -.22f, .241f);
             float pitchRate = Limit((target - alpha) * 3.3f, -1.2f, 1.2f);
             float yawRate = Limit(slip * 4 + yaw * .57f, -1, 1);
-            Motion.Tick(pilot, this, pitch + pitchRate * .3f, yaw + yawRate * .7f);
+            Motion.Tick(pilot, this, pitch + pitchRate * .3f, yaw + yawRate * .7f, roll);
             var rates = new Vector3(-pitchRate * (.25f + .75f * authority),
                 yawRate * authority, -roll * authority * 2.15f);
             _rates = Vector3.Lerp(_rates, rates, 1 - (float)Exp(-7 * dt));

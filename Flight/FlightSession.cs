@@ -39,20 +39,21 @@ namespace RunwaySkylines.Flight
             if (input.ChangeView) ThirdPerson = !ThirdPerson;
             if (input.ToggleFlaps) Flaps = !Flaps;
             if (input.ToggleGear) GearDown = !GearDown;
+            // Manual flight axes are independent of the mouse camera.
+            // C cancels only the pending mouse destination.
+            Yaw = input.Yaw;
+            Pitch = input.Pitch;
+            Roll = input.Roll;
             if (Looking)
             {
                 LookAngles = Vector2.Clamp(LookAngles + input.Mouse * 3.2f,
                     new Vector2(-(float)PI, -1.48f), new Vector2((float)PI, 1.48f));
                 Target.Reset();
-                Yaw = Pitch = Roll = 0;
                 Firing = false;
                 return;
             }
             LookAngles = Vector2.Zero;
             if (!leavingLook) Target.Move(input.Mouse, input.Aspect);
-            Yaw = input.Yaw;
-            Pitch = input.Pitch;
-            Roll = input.Roll;
             Firing = input.Fire;
         }
 

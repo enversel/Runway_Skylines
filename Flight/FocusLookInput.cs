@@ -1,7 +1,7 @@
 namespace RunwaySkylines.Flight
 {
-    // Flight look-around temporarily suppresses steering controls.
-    // Avoid indefinitely locked steering when Alt+Tab interrupts a C-key hold.
+    // Flight look-around temporarily suppresses mouse steering.
+    // Avoid indefinitely locked mouse steering when Alt+Tab interrupts a C-key hold.
     internal sealed class FocusLookInput
     {
         private bool _sawRelease, _looking;

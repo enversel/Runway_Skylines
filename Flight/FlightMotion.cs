@@ -13,6 +13,7 @@ namespace RunwaySkylines.Flight
         public float Flap { get; private set; }
         public float Elevator { get; private set; }
         public float Rudder { get; private set; }
+        public float Aileron { get; private set; }  // visual-only response to the existing roll command
         public float Wheel { get; private set; }
         public float TailWheel { get; private set; }
         public float Propeller { get; private set; }
@@ -28,13 +29,14 @@ namespace RunwaySkylines.Flight
             Flap = Move(Flap, controls.Flaps, FlapSeconds);
         }
 
-        internal void Tick(Controls controls, FlightModel plane, float pitch, float yaw)
+        internal void Tick(Controls controls, FlightModel plane, float pitch, float yaw, float roll = 0)
         {
             const float dt = FlightModel.StepSeconds;
             const float degrees = 180f / (float)PI;
             float response = 1 - (float)Exp(-12 * dt);
             Elevator += (Limit(pitch, -1, 1) * 24 - Elevator) * response;
             Rudder += (Limit(yaw, -1, 1) * 27 - Rudder) * response;
+            Aileron += (Limit(roll, -1, 1) * 22 - Aileron) * response;
             bool contact = plane.Grounded && GearLocked;
             _rollingSpeed = contact ? plane.Speed : Max(0, _rollingSpeed - 8 * dt);
             _tailSpeed = contact ? plane.Speed : Max(0, _tailSpeed - 14 * dt);
